@@ -1,0 +1,312 @@
+{
+  "date": "2026-11-29",
+  "title": "last30days：让 AI 代理同时搜索 Reddit、X 与 Polymarket，按真实互动打分",
+  "oneLiner": "一个 AI 代理技能，并行搜索 Reddit、X、YouTube、HN、Polymarket 等 20 多个平台，按真实用户互动（点赞、投票、金额）综合评分并生成一份有依据的简报。",
+  "category": "AI 代理 · 搜索 · 开源情报",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "当你要了解一个人、一家公司或一个话题的近期动态，传统搜索引擎往往给出过时的结果。README 举了一个具体例子：搜索 Peter Steinberger，Google 只返回 2023 年的 LinkedIn 页面；而 `/last30days` 能告诉你他本月加入了 OpenAI 的 Codex 团队、在 GitHub 上合并了 23 个 PR（85% 合并率）、以及 r/ClaudeCode 上 569 票的讨论。"
+        },
+        {
+          "type": "p",
+          "text": "问题的根源在于信息被分割在多个封闭平台里。README 指出：Google 搜索不触及 Reddit 评论或 X 帖子；ChatGPT 与 Reddit 有合作但无法搜索 X 或 TikTok；Gemini 有 YouTube 但没有 Reddit；Claude 原生一个都没有。每个平台都有自己的 API、令牌和认证方式，像一座座围墙。"
+        },
+        {
+          "type": "quote",
+          "text": "That's the unlock. Not one better search engine. A dozen disconnected platforms, bridged by an agent."
+        },
+        {
+          "type": "p",
+          "text": "这个技能的核心主张是：搜索应该由真实用户的参与度来排序，而不是由编辑或 SEO 算法决定。README 写道：一条 1500 票的 Reddit 帖子比一篇没人读的博客更强；一个 360 万次观看的 TikTok 比一篇新闻稿更能说明文化趋势；Polymarket 上 6.6 万美元交易额支撑的赔率，比专家的猜测更难反驳。"
+        },
+        {
+          "type": "p",
+          "text": "作者最初只是为了跟上 AI 领域的快速变化——训练数据总是落后社区几个月。后来用途扩展了：销售电话前了解一家公司的近况、会议前读某人的推文和播客文字稿、去迪士尼前查哪些项目关闭了、动手开发前看用户实际遇到了什么问题。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "会前背景调查：把散落的社交动态拼成一份简报"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "人名，例如 `/last30days Peter Steinberger`"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "这个人最近 30 天在 X 的帖子、Reddit 上的讨论、YouTube 视频文字稿、GitHub 的 PR 与合并率、以及 Polymarket 上关于他的市场赔率——全部按真实互动排序，并附上可追溯的引用。"
+        },
+        {
+          "type": "code",
+          "code": "/last30days Peter Steinberger",
+          "caption": "来源：README 的 \"Why this exists\" 部分"
+        },
+        {
+          "type": "sub",
+          "text": "公司情报：从招聘与专利中读出未发布的产品方向"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "公司名，例如 `/last30days Apple` 或 `/last30days Alphabet`"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "公司近 30 天的股价走势（对比标普 500）、招聘页面上的职位描述、新提交的美国专利申请、以及 Polymarket 上的市场预期。README 举例：Apple 的招聘页出现一个测试\"请求是否触发通过合作伙伴 API 和金融系统完成交易\"的总监职位，被标记为\"Jobs Page Secret Signal\"；一项专利涉及\"点击保存照片中的房间来改变设备状态\"，被标记为\"Patent Secret Signal\"。"
+        },
+        {
+          "type": "sub",
+          "text": "趋势发现：在话题达到顶峰前找到它"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "开放式问题，例如 `/last30days what's exploding in AI agents?`"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "切换到发现模式：引擎扫描 Reddit 分类列表、Hacker News 首页/最佳故事、Digg 故事（以及已认证时的 X），你的代理对提名进行判断，过滤垃圾信息，然后生成一份按真实互动排序的候选清单。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "核心是一个名为 `last30days` 的 Agent Skill（技能规范在 `skills/last30days/SKILL.md`，是命令与设置行为的权威来源）。它不是一个独立搜索引擎，而是一个桥接层：你的 AI 代理（Claude Code、Codex、Cursor、Copilot、Gemini CLI 等 50 多个宿主）通过它同时调用多个平台的 API 或抓取接口，把结果汇总后交给代理判断。"
+        },
+        {
+          "type": "p",
+          "text": "数据源分为三类。第一类是零配置即可用的：Reddit、Hacker News、Polymarket、GitHub，以及当话题是公司时的招聘页和专利。第二类需要首次运行时运行设置向导，在 30 秒内解锁 X、YouTube、TikTok、arXiv、Techmeme 等。第三类是显式选择加入的：如小红书（`--search xhs`，需要本地运行 x-mcp 浏览器插件或 xiaohongshu-mcp 服务）、掘金（`--search juejin`）、V2EX、Telegram（需要 SCRAPECREATORS_API_KEY 和频道列表）、Amazon（需要认证的 brightdata CLI 和 Bright Data 额度）等。"
+        },
+        {
+          "type": "p",
+          "text": "评分机制不是简单的关键词匹配，而是按真实参与度加权：Reddit 看评论的 upvote 数，X 看 likes，YouTube 搜索完整文字稿并提取 5 句关键引语，TikTok 看互动量，Polymarket 看真金白银的赔率及其变动幅度，GitHub 看 PR 速度、仓库星数和 release notes。README 称之为\"Social relevancy, not SEO relevancy\"。"
+        },
+        {
+          "type": "p",
+          "text": "合成阶段由 AI 代理作为\"裁判\"：它把各来源的结果按证据强度排序，生成一份统一的简报。README 强调，Polymarket 的赔率会被放在它影响的故事下方，并注明变动幅度；专利和招聘信号只有在\"超出公司常规行为\"或\"描述了尚未发布的东西\"时才会被标记为 Secret Signal。"
+        },
+        {
+          "type": "p",
+          "text": "架构上，部分数据源通过独立的命令行工具接入（如 `digg-pp-cli`、`arxiv-pp-cli`、`techmeme-pp-cli`、`yahoo-finance-pp-cli`、`trustpilot-pp-cli`），这些工具出现在 PATH 中时自动启用。本地语料（Markdown、文本文件、PDF）通过 `--corpus` 或 `LAST30DAYS_CORPUS_DIRS` 加入。这种模块化设计让不同来源的认证和抓取逻辑彼此隔离，代理只需面对统一的调用接口。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装分两条路径。推荐路径是 Claude Code 的插件市场，支持自动更新："
+        },
+        {
+          "type": "code",
+          "code": "/plugin marketplace add mvanhorn/last30days-skill\n/plugin install last30days",
+          "caption": "来源：README 的安装部分"
+        },
+        {
+          "type": "p",
+          "text": "其他宿主（Codex、Cursor、Copilot、Gemini CLI 等 50 多个 Agent Skills 宿主）使用 npx 安装："
+        },
+        {
+          "type": "code",
+          "code": "npx skills add mvanhorn/last30days-skill -g",
+          "caption": "来源：README 的安装部分；`-g` 表示全局安装，去掉则仅对当前项目生效"
+        },
+        {
+          "type": "p",
+          "text": "安装后零配置即可使用 Reddit、HN、Polymarket 和 GitHub。首次运行会启动设置向导，在 30 秒内解锁 X、YouTube、TikTok、arXiv、Techmeme 等更多来源。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "部分数据源需要凭据：X 需要你自己的 API 密钥或浏览器会话；Telegram 需要 SCRAPECREATORS_API_KEY 和频道列表；Amazon 需要认证的 brightdata CLI 并消耗你的 Bright Data 额度。",
+            "小红书、掘金、V2EX、dev.to、DripStack 等是显式选择加入的，用 `--search` 参数或 `INCLUDE_SOURCES` 环境变量开启。",
+            "本地语料（Markdown、文本、PDF）通过 `--corpus` 或 `LAST30DAYS_CORPUS_DIRS` 加入；PDF 需要 `pdftotext` 在 PATH 中。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "截至 2026-11-29，仓库有 **9 个未关闭的 Issue 与 PR**，最新推送为 2026-11-28，说明项目仍在活跃维护。但 v4.8.1 已是 2026-11-28 发布的，距创建仅 10 个月，版本迭代快，属于**频繁破坏性变更**的高风险区。"
+        },
+        {
+          "type": "p",
+          "text": "README 明确标注当前跟踪的是 **v4 pipeline**，运行时技能规范以 `skills/last30days/SKILL.md` 为唯一事实来源。这意味着命令与配置可能随版本变化，**你要以该文件为准，而不是 README 正文**。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue/PR 9 个**：数量不多，但无法确认是否含关键缺陷。所以你要注意：升级前先看 [Issues 页面](https://github.com/mvanhorn/last30days-skill/issues) 是否有你依赖功能的已知问题。",
+            "**频繁破坏性变更**：v4.8.1 于 2026-11-28 发布，而仓库创建于 2026-01-23，10 个月内已到 v4 大版本。所以你要注意：固定版本号或锁定依赖，避免自动更新引入不兼容。",
+            "**安全要求高**：README 要求你**自带 API 密钥和浏览器会话**（X、TikTok、LinkedIn、Truth Social 等），部分源需本地 CLI（如 `digg-pp-cli`、`arxiv-pp-cli`）。所以你要注意：密钥泄露风险由你承担，建议用环境变量或密钥管理器，勿提交到仓库。",
+            "**外部服务依赖**：Polymarket、Amazon（Bright Data 付费额度）、Telegram（需 API 密钥）等源并非免费或开箱即用。所以你要注意：实际成本可能高于预期，先确认所需源的凭证与配额。",
+            "**借开源推广商业产品**：README 提到 `npx skills add` 与 50+ Agent Skills 主机，但未明确收费。仓库本身 MIT 许可，**无证据表明是商业推广**，但安装路径依赖第三方 CLI，需自行审计其可信度。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "按 GitHub 同类搜索（topic: agent-skills, osint, reddit, twitter, youtube），候选项目中只有 **leon-ai/leon** 与 **stablyai/orca** 解决同类问题：多源信息聚合与自动化。其余候选（spaCy、DeepPavlov）是 NLP/对话系统，不涉及跨平台搜索，不列入。"
+        },
+        {
+          "type": "sub",
+          "text": "leon-ai/leon"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "[leon-ai/leon](https://github.com/leon-ai/leon)"
+        },
+        {
+          "type": "kv",
+          "k": "星数：",
+          "v": "★17730"
+        },
+        {
+          "type": "kv",
+          "k": "许可证：",
+          "v": "MIT"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新：",
+          "v": "2026-11-28"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "开源个人助理，支持语音与文本，可扩展技能，但**不聚焦 30 天窗口**，也不评分 Reddit/X 等平台的社会信号。"
+        },
+        {
+          "type": "sub",
+          "text": "stablyai/orca"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "[stablyai/orca](https://github.com/stablyai/orca)"
+        },
+        {
+          "type": "kv",
+          "k": "星数：",
+          "v": "★143581"
+        },
+        {
+          "type": "kv",
+          "k": "许可证：",
+          "v": "MIT"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新：",
+          "v": "2026-11-28"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "运行多代理机器人舰队，支持桌面、移动、远程运行时，但**需自带订阅**（如 Claude Code），不内置多平台搜索与评分。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：若你**需要 30 天时间窗内跨 Reddit、X、YouTube、Polymarket 的社会信号评分**，选本项目；若你**需要通用个人助理或代理编排**，选 leon 或 orca；若你**只做 NLP 文本处理**，选 spaCy。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**需要会前快速调研**：如见 CEO 前读其近 30 天推文、YouTube 字幕、GitHub PR，本工具能并行抓取并合成简报。",
+            "**跟踪 AI 动态或公司信号**：如发现未发布产品（Jobs Page/Patent Secret Signals），或 Polymarket 市场情绪。",
+            "**已备好 API 密钥**：愿意为 X、TikTok、LinkedIn 等提供凭证，并接受外部 CLI 依赖。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**只需普通搜索引擎**：若 Google 已覆盖你的需求，本工具额外成本（配置、密钥、学习曲线）不值。",
+            "**无法接受频繁版本变更**：v4 在 10 个月内迭代，若你需稳定 API，建议等版本稳定或锁定。",
+            "**对数据隐私敏感**：需上传浏览器会话与密钥，若你无法信任第三方 CLI，勿用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/mvanhorn/last30days-skill)",
+            "[README](https://github.com/mvanhorn/last30days-skill/blob/main/README.md)",
+            "[Releases 页面](https://github.com/mvanhorn/last30days-skill/releases)",
+            "[Issues 页面](https://github.com/mvanhorn/last30days-skill/issues)",
+            "[leon-ai/leon](https://github.com/leon-ai/leon)",
+            "[stablyai/orca](https://github.com/stablyai/orca)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-11-29。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "mvanhorn/last30days-skill",
+    "stars": 76750,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-11-28",
+    "openIssues": 9,
+    "version": "v4.8.1",
+    "trending": {
+      "window": "日榜",
+      "rank": 10,
+      "gained": 519,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2041,
+    "codeBlocks": 3,
+    "minutes": 7.4,
+    "asOf": "2026-11-29"
+  }
+}

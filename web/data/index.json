@@ -1,6 +1,17 @@
 {
-  "updated": "2026-11-28",
+  "updated": "2026-11-29",
   "issues": [
+    {
+      "date": "2026-11-29",
+      "title": "last30days：让 AI 代理同时搜索 Reddit、X 与 Polymarket，按真实互动打分",
+      "oneLiner": "一个 AI 代理技能，并行搜索 Reddit、X、YouTube、HN、Polymarket 等 20 多个平台，按真实用户互动（点赞、投票、金额）综合评分并生成一份有依据的简报。",
+      "category": "AI 代理 · 搜索 · 开源情报",
+      "stars": 76750,
+      "repo": "mvanhorn/last30days-skill",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-11-28",
       "title": "superpowers：让编码代理先想清楚，再动手写代码",
