@@ -1,6 +1,17 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "issues": [
+    {
+      "date": "2026-11-30",
+      "title": "ffmpeg-skill：给编码代理装上本地视频剪辑引擎",
+      "oneLiner": "为 Claude Code、Cursor、Codex 等编码代理提供 42 个本地 FFmpeg 工具与 MCP 服务器，让代理能剪视频、加字幕、调响度并自检输出，全程离线无需 API 密钥。",
+      "category": "视频编辑 · AI 代理 · MCP",
+      "stars": 12586,
+      "repo": "kajisho5/ffmpeg-skill",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-11-29",
       "title": "last30days：让 AI 代理同时搜索 Reddit、X 与 Polymarket，按真实互动打分",

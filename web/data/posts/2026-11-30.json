@@ -1,0 +1,240 @@
+{
+  "date": "2026-11-30",
+  "title": "ffmpeg-skill：给编码代理装上本地视频剪辑引擎",
+  "oneLiner": "为 Claude Code、Cursor、Codex 等编码代理提供 42 个本地 FFmpeg 工具与 MCP 服务器，让代理能剪视频、加字幕、调响度并自检输出，全程离线无需 API 密钥。",
+  "category": "视频编辑 · AI 代理 · MCP",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "编码代理擅长读写代码，但面对视频文件往往束手无策：FFmpeg 参数繁多、滤镜链复杂，代理生成的命令经常出错，而且它无法判断输出是否符合预期。ffmpeg-skill 把这一过程封装成 42 个带机器可读契约的工具，让代理按固定工作流操作：探测（probe）→ 尽量无损编辑 → 检查（check）→ 验证（verify）。"
+        },
+        {
+          "type": "quote",
+          "text": "It teaches the agent a fixed workflow (probe → edit losslessly where possible → check → verify) and ships 41 tools that do the actual work with ffmpeg / ffprobe"
+        },
+        {
+          "type": "p",
+          "text": "这个工作流的关键在于**自检**：每个工具都会探测源文件和输出文件，代理在报告成功前就能核对实际时长、帧尺寸和音频参数，而不是盲目相信命令退出码。README 强调，只要系统里有 `ffmpeg` 和 `python3`，它就能离线工作，对不愿上传的素材尤其适用。"
+        },
+        {
+          "type": "p",
+          "text": "项目还提供**审查页面**（review page）：编辑完成后，代理可生成一个本地 HTML 文件，展示源素材、每个步骤及其检查结果、带平台安全区的手机框预览和时间线。用户点击某个片段或字幕、写下修改意见，页面会生成一条可直接粘贴回代理的指令。所有内容均不上传，页面支持英、日、韩、中文。"
+        },
+        {
+          "type": "p",
+          "text": "在作者 kajisho5 的生态中，这个仓库被定位为**手（hands）**：负责切割、测量、导出文件并以结构化 JSON 回报。它不决定剪哪里、不判断交付物是否可批准、不重写字幕文案——那些是**大脑（brain）**的职责，位于引擎之前而非内部。这种职责分离让代理可以专注于创作决策，而把机械操作交给可靠的工具层。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "为 AI 代理提供视频编辑能力"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一段竖屏素材，要求加卡拉OK高亮动画字幕并裁剪到 9:16"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "带动画字幕的竖屏视频，同时返回时长、分辨率、帧率、响度等实测数据"
+        },
+        {
+          "type": "code",
+          "code": "npx ffmpeg-skill\n# 代理调用工具，例如：\n# caption.py --animate pop --karaoke\n# fit.py --aspect 9:16 --fit crop",
+          "caption": "来源：README 演示区与 Tools 章节"
+        },
+        {
+          "type": "sub",
+          "text": "批量处理与平台适配"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个包含多个源文件的目录，以及目标平台（如 YouTube、TikTok）的导出参数"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "按各平台规范导出的成片，并附带响度、格式合规性检查报告"
+        },
+        {
+          "type": "code",
+          "code": "npx ffmpeg-skill review project.json --result run.json\n# 或从源码运行：python3 scripts/_review.py",
+          "caption": "来源：README Review page 章节"
+        },
+        {
+          "type": "sub",
+          "text": "作为 MCP 服务器供任意客户端调用"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "MCP 客户端（Claude Code、Cursor、Codex 等）通过 tools/call 按名称调用任意工具"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "结构化的 JSON 结果；默认只暴露 12 个核心工具以节省上下文，设置 FFMPEG_SKILL_MCP_FULL=1 可列出全部 42 个"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "项目以 **Agent Skill** 形式交付：它向代理传授一套固定工作流，并附带 42 个实际执行 FFmpeg/ffprobe 命令的工具。每个工具既是 CLI 脚本，也是 MCP 工具——默认 `tools/list` 只暴露 12 个核心工具以控制客户端上下文大小，设置 `FFMPEG_SKILL_MCP_FULL=1` 可列出全部，但通过 `tools/call` 按名称调用时全部可达。"
+        },
+        {
+          "type": "p",
+          "text": "核心机制是 **SPEC（Self-Producing Execution Contract，自产执行契约）**：每个工具的 `input_schema`（即契约和 MCP 工具定义中需与 CLI 逐标志对齐的部分）从不与代码并排手写，而是在运行时从同一个定义 CLI 的 `argparse` 解析器派生。CI 会在任何部分出现偏差时构建失败，保证契约与实现永不脱节。"
+        },
+        {
+          "type": "p",
+          "text": "工具按功能分为多组：剪切、拼接、静音移除、时长与宽高比适配、字幕与卡拉OK、叠加与动态图形、HDR 转 SDR 与 LUT、音频清理与动态处理、带漂移校正的同步、多机位、响度标准化、交付检查、整片项目渲染、批量文件夹处理。所有工具都遵循同一套安全规则：目标路径与已声明输入匹配时拒绝执行；直接编辑需 `--overwrite`；`batch --watch` 任务可替换上一轮交付的未变更文件；dry-run 中的 `-y` 仅在工具检查目标后才生效。"
+        },
+        {
+          "type": "p",
+          "text": "在生态层面，这个仓库不依赖其他仓库，但其他仓库（如 `media-analysis-skill`、`transcription-skill`、`qc-skill`）会读取它的 `contract --json`、工具 `--json` 输出和 `doctor` 信息，依赖方向是单向的。`remotion-ffmpeg-skill` 则利用本仓库的 `probe.py`、`silence.py`、`scenes.py` 输出，为真实录制生成动态图形合成层，再用 `render.py --template` 交付。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "code",
+          "code": "# 安装（需要 Node.js 环境）\nnpx ffmpeg-skill setup\n\n# 或直接运行交互式界面\nnpx ffmpeg-skill",
+          "caption": "来源：README Quick start 与 Install 章节"
+        },
+        {
+          "type": "list",
+          "items": [
+            "确保 `ffmpeg` 和 `python3` 在 PATH 中，项目在 CI 中测试了 FFmpeg 6.1、7.1、8 和 9。",
+            "代理需读取 `SKILL.md` 才能获得完整工作流；MCP 客户端默认只看到 12 个核心工具，需要更多时设置 `FFMPEG_SKILL_MCP_FULL=1`。",
+            "编辑时注意源文件保护：目标路径与声明输入匹配会被拒绝，直接编辑需 `--overwrite`。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 共 14 个**。项目创建于 2026-09-03，距今不足 3 个月，14 个未关闭项意味着维护节奏快但积压也快。你要注意：提交前先看 [Issues 页面](https://github.com/kajisho5/ffmpeg-skill/issues) 里是否有你踩到的坑，并准备好绕过方案。",
+            "**最近推送 2026-11-29，最新 Release v4.35.0 同日发布**。版本号到 v4.35.0 说明迭代极快，且 README 明确写着 FFmpeg 6.1、7.1、8、9 在 CI 中测试——兼容面广，但 4.x 阶段仍可能随时改 CLI 或契约。你要注意：锁版本安装，升级前读 [Releases 页面](https://github.com/kajisho5/ffmpeg-skill/releases) 的变更说明。",
+            "**README 自述为 Agent Skill，面向 Claude Code、Cursor、Codex 等**，且 41 个工具中默认只通过 MCP 暴露核心 12 个（`FFMPEG_SKILL_MCP_FULL=1` 才全量列出）。你要注意：如果你的客户端不读 `SKILL.md`，或没设环境变量，你能调到的工具比 README 宣称的少得多。",
+            "**安全要求明确**：README 强调“Protect your source files”——目标路径与已声明输入匹配会被拒绝，直接编辑需 `--overwrite`，`batch --watch` 只能替换它此前交付过的文件；`-y` 只在工具检查目标之后才生效。你要注意：这些保护是设计而非缺陷，但批量脚本若依赖覆盖语义，行为可能与你预期不同。",
+            "**README 明确说“No cloud · No API keys · Python standard library”**，且审查页“Nothing is uploaded”。但项目挂在作者 kajisho5 的“wider video-production ecosystem”下，README 用表格把“决定剪哪里、批准交付物”这类判断推给其他仓库（如 `video-production-agent`、`AI-video-production-OS`）。你要注意：本项目是“手”不是“脑”，别指望它替你做创意决策；若你只想用引擎，保持 standalone 用法即可。",
+            "**README 未披露商业赞助或付费墙**，许可证 MIT，且有 GitHub Sponsors 按钮。你要注意：目前没有借开源推广商业产品的迹象，但作者生态内多个仓库存在，未来若出现商业版，需重新评估。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "真正同类的候选"
+        },
+        {
+          "type": "kv",
+          "k": "heygen-com/hyperframes",
+          "v": "★92573，Apache-2.0，TypeScript，最近推送 2026-11-29。同为“给编码代理用的本地视频编辑器”，但走 HTML 渲染 MP4 路线，且由 HeyGen 公司运营。星数远超本项目，但许可证不同、技术栈不同，且商业公司背景意味着长期维护风险与产品导向需自行判断。"
+        },
+        {
+          "type": "kv",
+          "k": "veedstudio/open-edit",
+          "v": "★1865，Apache-2.0，TypeScript，最近推送 2026-11-24。同为 agent-driven 编辑管线，但聚焦字幕、动态图形、幻灯片，不覆盖 41 个 FFmpeg 工具的完整契约。星数低于本项目，最近推送在 5 天内，仍活跃。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：若你要求本地 FFmpeg 直控、机器可读契约、MCP 全量工具、且能接受 Python 标准库依赖，选本项目；若你更看重 HTML 模板渲染与 HeyGen 生态，选 hyperframes；若你只需要字幕与动态图形管线，选 open-edit。其余候选（ChatCut-Inc/agent-plugin ★1101、kurbaitaev/ghost-editor ★939）星数更低或更新更慢，且功能范围更窄，不构成同类替代。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "该用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "用 Claude Code、Cursor、Codex 或任何读 `SKILL.md` 的代理做本地视频粗剪、字幕、响度归一、平台导出的团队——41 个工具加机器可读契约，正好匹配代理“探测→无损编辑→校验→验证”的工作流。",
+            "需要离线处理敏感素材、不愿上传云端或配 API key 的个人创作者——README 明确“No cloud · No API keys”，且审查页不上传任何内容。",
+            "希望把编辑步骤纳入 CI 或可复现管线的工程团队——工具以 `--json` 输出、契约由 argparse 派生且 CI 校验，适合做自动化断言。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "别用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要“脑”来决策剪点、批准交付物、生成创意的团队——README 自己说这是“手”，判断职责在 `video-production-agent` 等仓库，本项目不替你做。",
+            "不能接受 4.x 快速迭代与 14 个未关闭 Issue 的生产环境——版本号到 v4.35.0、最近推送与 Release 同日，升级可能破坏 CLI 或契约，必须锁版本并跟踪变更。",
+            "客户端不读 `SKILL.md` 且不设 `FFMPEG_SKILL_MCP_FULL=1` 的 MCP 用户——默认只暴露核心 12 个工具，你会误以为功能缺失。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/kajisho5/ffmpeg-skill)",
+            "[README](https://github.com/kajisho5/ffmpeg-skill#readme)",
+            "[Releases 页面](https://github.com/kajisho5/ffmpeg-skill/releases)",
+            "[Issues 页面](https://github.com/kajisho5/ffmpeg-skill/issues)",
+            "[项目主页（npm）](https://www.npmjs.com/package/ffmpeg-skill)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-11-30。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "kajisho5/ffmpeg-skill",
+    "stars": 12586,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-11-29",
+    "openIssues": 14,
+    "version": "v4.35.0",
+    "trending": {
+      "window": "周榜",
+      "rank": 15,
+      "gained": 3065,
+      "unit": "本周"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2009,
+    "codeBlocks": 3,
+    "minutes": 7.3,
+    "asOf": "2026-11-30"
+  }
+}
