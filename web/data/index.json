@@ -1,6 +1,17 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "issues": [
+    {
+      "date": "2026-12-01",
+      "title": "CLI-Anything：让所有软件变成 AI 智能体的命令行接口",
+      "oneLiner": "一个把任意软件包装成 AI 智能体可调用命令行的框架，附带 CLI-Hub 包管理器，供开发者快速接入现有工具链。",
+      "category": "AI 智能体 · 命令行工具 · 软件集成",
+      "stars": 68687,
+      "repo": "HKUDS/CLI-Anything",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-11-30",
       "title": "ffmpeg-skill：给编码代理装上本地视频剪辑引擎",

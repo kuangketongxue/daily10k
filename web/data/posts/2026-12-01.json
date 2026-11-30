@@ -1,0 +1,236 @@
+{
+  "date": "2026-12-01",
+  "title": "CLI-Anything：让所有软件变成 AI 智能体的命令行接口",
+  "oneLiner": "一个把任意软件包装成 AI 智能体可调用命令行的框架，附带 CLI-Hub 包管理器，供开发者快速接入现有工具链。",
+  "category": "AI 智能体 · 命令行工具 · 软件集成",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "AI 智能体要操作软件，通常得依赖 MCP 协议或专用 API，但绝大多数桌面软件、设计工具和游戏引擎并没有这些接口。CLI-Anything 的目标是：**把任何软件包装成智能体可调用的命令行**，让智能体通过标准输入输出就能驱动它。"
+        },
+        {
+          "type": "quote",
+          "text": "Today's Software Serves Humans. Tomorrow's Users will be Agents. CLI-Anything: Bridging the Gap Between AI Agents and the World's Software"
+        },
+        {
+          "type": "p",
+          "text": "项目由 HKUDS 团队发起，2026 年 3 月创建，截至 2026 年 11 月已收获 **68,687 星**、6,403 fork，并登上 GitHub Trending 日榜第 3 名。它并非空想——README 中列出了 18 个演示应用，覆盖 CAD 建模、3D 场景、视频字幕、游戏引擎等场景。"
+        },
+        {
+          "type": "p",
+          "text": "对开发者而言，痛点在于：为每个软件写一套 MCP server 成本太高，且 MCP 生态尚未覆盖长尾工具。CLI-Anything 提供了一套**统一的 harness 规范**，让社区成员各自为自己熟悉的软件编写命令行封装，再通过 CLI-Hub 共享给所有人。"
+        },
+        {
+          "type": "p",
+          "text": "对智能体而言，收益是**即插即用**：只要软件有 CLI 封装，Pi、OpenClaw、nanobot、Cursor、Claude Code 等主流智能体框架都能直接调用，无需修改智能体本身。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：让 AI 智能体操作桌面创作软件"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个智能体（如 Claude Code）和一个已安装的 CLI 封装（如 Blender CLI）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "智能体可以用自然语言描述建模需求，CLI 封装负责把指令翻译成软件可执行的操作，并返回结构化 JSON 结果"
+        },
+        {
+          "type": "code",
+          "code": "# 安装 CLI-Hub 包管理器\npip install cli-anything-hub\n\n# 浏览并安装社区构建的 CLI 封装\ncli-hub install blender\n\n# 智能体调用示例\nblender --create-cube --size 2 --output scene.json",
+          "caption": "来源：README 的 CLI-Hub 安装与使用示例"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：统一管理多个软件的智能体接入"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个团队维护的多个软件封装（如 Obsidian、Zotero、QGIS）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个集中式的 CLI-Hub 注册表，支持 pip、npm、brew 等安装源，便于团队内部分发和版本管理"
+        },
+        {
+          "type": "p",
+          "text": "CLI-Hub 于 2026 年 4 月发布 v0.2.0，支持从 pip、npm、brew 和系统自带工具安装公共 CLI，并带有独立的 public_registry.json 管理非本项目的第三方封装。"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：为特定软件快速开发专用封装"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个你熟悉的软件（如 Joplin、Calibre、Godot）和它的操作需求"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个经过测试的 CLI 封装，附带 SKILL.md 技能文档，可被 npx skills add 一键安装到任意智能体"
+        },
+        {
+          "type": "p",
+          "text": "社区已合并了 Joplin CLI（134 项测试）、Calibre CLI（41 项单元测试）、Obsidian CLI（48 项单元测试 + 7 项 E2E 测试）等封装，每个封装都带有完整的测试基线和技能文档。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "CLI-Anything 的核心是 **harness 规范**：每个软件对应一个独立的 CLI 封装，封装内部通过子命令（subcommands）暴露软件的核心操作，输出统一为 JSON 格式，同时保留人类可读的输出。"
+        },
+        {
+          "type": "p",
+          "text": "项目采用 Python 编写，要求 Python ≥ 3.10，依赖 click ≥ 8.0 作为命令行框架，pytest 用于测试，单元测试与端到端测试覆盖率达到 100%。"
+        },
+        {
+          "type": "p",
+          "text": "所有封装的 SKILL.md 文件统一存放在顶层 skills/ 目录，可通过 npx skills add HKUDS/CLI-Anything --skill <skill-name> -g -y 安装到任意智能体。这种集中式技能管理让智能体无需知道封装的具体实现细节，只需读取技能文档即可学会调用。"
+        },
+        {
+          "type": "p",
+          "text": "CLI-Hub 是分发层：它维护一个公共注册表 public_registry.json，记录每个封装的安装源、版本和技能链接。安装时，CLI-Hub 会先复制注册表条目再打上 _source 标签，避免缓存数据被原地修改（2026-05-17 的 #281 修复）。"
+        },
+        {
+          "type": "p",
+          "text": "安全方面，项目在 2026-05-21 对 Sketch CLI 的 token 文件处理做了路径穿越和符号链接逃逸加固（#304），并在 2026-05-19 将 XML/SVG/ODF 等不可信输入统一路由到 defusedxml 解析（#296）。"
+        },
+        {
+          "type": "p",
+          "text": "架构上，项目分为三层：**封装层**（每个软件的 CLI 实现）、**技能层**（SKILL.md 文档，供智能体理解如何调用）、**分发层**（CLI-Hub 注册表与安装器）。这种分层让社区贡献者只需关注自己熟悉的软件，无需理解智能体内部协议。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "code",
+          "code": "# 1. 安装 CLI-Hub\npip install cli-anything-hub\n\n# 2. 浏览可用 CLI 封装\ncli-hub search\n\n# 3. 安装你需要的封装\ncli-hub install <name>\n\n# 4. 直接调用（以 Obsidian 为例）\nobsidian search \"AI agents\" --format json",
+          "caption": "来源：README 的 Quick Start 部分"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要 Python ≥ 3.10，建议使用虚拟环境安装，避免与系统包冲突。",
+            "安装后可用 cli-hub list 查看已安装的封装，用 cli-hub update 更新到最新版本。",
+            "如果找不到你需要的软件封装，可以在 GitHub Issues 提交 wishlist 请求，或注册成为贡献者自行编写。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "CLI-Hub 的 web 界面（https://clianything.cc/）支持在线浏览和安装，README 中提供了 5 分钟快速上手指引。项目最新 Release 为 v0.4.0（2026-06-25），当前有 345 个未关闭的 Issue 与 PR，社区活跃度较高。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 达 345 个**，而项目创建于 2026-03-08、最近推送为 2026-11-20，说明维护节奏快但积压也严重。所以你要注意：提交新 Issue 或 PR 后，回复周期可能较长，重要问题需自行跟进或考虑直接参与贡献。",
+            "**最新 Release 为 v0.4.0（2026-06-25）**，距材料截止日已约 5 个月，但主分支仍在持续推送（2026-11-20）。所以你要注意：主分支与 Release 之间可能存在较大差距，生产环境建议锁定具体 commit 或等待新 Release，不要直接依赖 main 分支。",
+            "**README 中明确提到项目处于快速迭代期**，News 区几乎每天都有合并或提案，且多次出现破坏性变更（如 SKILL.md 统一迁移到 `skills/` 目录、CLI-Hub 注册表格式调整）。所以你要注意：升级版本前务必阅读 CHANGELOG 或 Release Notes，并做好回归测试。",
+            "**README 未披露安全审计或漏洞报告流程**，仅在 News 中看到针对 Sketch CLI 的路径遍历修复（#304）和 XML 解析加固（#296）。所以你要注意：涉及本地文件读写或网络请求的 harness 需自行审查，尤其当 agent 以高权限运行时。",
+            "**项目由 HKUDS 组织维护，并配有 CLI-Hub 商业生态**（`pip install cli-anything-hub`），README 多处引导用户安装 Hub 或提交 wishlist。所以你要注意：这属于开源项目借社区推广周边服务，若你只需要核心 harness 功能，可跳过 Hub 直接使用仓库源码。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "按 GitHub 同类话题搜索，暂未找到成熟的同类项目——即同时满足「将任意 CLI 包装为 agent 可调用的 harness」「提供统一安装与技能分发机制」「有活跃维护」这三个条件的项目。因此本节不列出替代候选，只给出选择判据。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你的核心需求是让现有 CLI 工具（如 QGIS、Obsidian、n8n）被 AI agent 直接调用，并希望获得社区维护的 harness 集合与统一安装入口，那么 CLI-Anything 是当前唯一成熟选择；若你只需要单个工具的 agent 适配，且该工具已有官方 MCP 或原生 agent 接口，则优先使用官方方案，避免引入额外依赖层。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**适合**：正在构建多工具 agent 工作流、需要统一调用层（如 Pi、OpenClaw、Cursor、Claude Code）的开发者——README 明确列出这些 agent 作为目标运行时。",
+            "**适合**：希望快速为常用软件（如 LibreOffice、Zoom、Godot）添加 agent 能力，且愿意通过 CLI-Hub 安装预构建 harness 的团队。",
+            "**适合**：需要将 agent 输出与人类可读结果并存的场景——README 声明输出支持 JSON 与 Human 双格式，适合需要审计或人工复核的自动化流程。"
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**不适合**：对版本稳定性要求极高、无法接受频繁破坏性变更的生产系统——项目仍处快速迭代期，且 Release 滞后于 main 分支。",
+            "**不适合**：只使用单个工具且该工具有官方 agent 接口的场景——额外引入 harness 层会增加维护成本，且 345 个未关闭 Issue 意味着你可能需要自行修复。",
+            "**不适合**：需要长期安全审计承诺或正式漏洞响应流程的合规场景——README 未披露相关机制，安全加固依赖社区 PR 的临时修复。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/HKUDS/CLI-Anything)",
+            "[README](https://github.com/HKUDS/CLI-Anything/blob/main/README.md)",
+            "[Releases 页面](https://github.com/HKUDS/CLI-Anything/releases)",
+            "[Issues 页面](https://github.com/HKUDS/CLI-Anything/issues)",
+            "[项目主页](https://clianything.cc/)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-01。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "HKUDS/CLI-Anything",
+    "stars": 68687,
+    "language": "Python",
+    "license": "Apache-2.0",
+    "lastCommit": "2026-11-20",
+    "openIssues": 345,
+    "version": "v0.4.0",
+    "trending": {
+      "window": "日榜",
+      "rank": 3,
+      "gained": 724,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 1809,
+    "codeBlocks": 2,
+    "minutes": 6,
+    "asOf": "2026-12-01"
+  }
+}
