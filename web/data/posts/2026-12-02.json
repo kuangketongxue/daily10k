@@ -1,0 +1,261 @@
+{
+  "date": "2026-12-02",
+  "title": "diagram-design：让 AI 画图，不再靠 Mermaid 糊弄",
+  "oneLiner": "一个 Agent Skill，让 Claude Code、Cursor、Codex 等 AI 编程助手用 52 种图型输出品牌一致的 HTML+SVG 图，无需阴影和 Mermaid 的粗糙。",
+  "category": "AI 编程助手 · 数据可视化 · Agent Skill",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在 AI 辅助开发的日常里，让助手画架构图、流程图或象限图，结果往往是一堆 Mermaid 代码渲染出的粗糙线条，或者干脆是一段没人能看懂的 ASCII 草图。设计师看了摇头，文档里放不进去，更别提和品牌风格一致。"
+        },
+        {
+          "type": "p",
+          "text": "**diagram-design** 把这个环节整个换掉：你只需要用自然语言描述需求，比如“给我的应用画一张架构图：前端、后端、数据库、Redis 缓存”，AI 助手就会自动选择合适的图型、规划绘制步骤，然后输出一个**自包含的 HTML + SVG 文件**，双击就能在浏览器里打开。"
+        },
+        {
+          "type": "quote",
+          "text": "An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand. 52 diagram types. No shadows. No Mermaid slop."
+        },
+        {
+          "type": "p",
+          "text": "README 里这句“No Mermaid slop”不是玩笑——它直接点明了同类工具的痛点。项目提供 52 种图型，覆盖架构图、时序图、象限图、流程图等常见类型，并且强调“无阴影”的编辑级审美，输出可以直接放进设计稿或文档，而不是只能截个图。"
+        },
+        {
+          "type": "p",
+          "text": "更重要的是，它支持**品牌匹配**：你可以用一句“Onboard diagram-design to https://yoursite.com”让技能抓取你网站的调色板和字体，之后所有生成的图都自动沿用这套视觉规范。这对技术文档、产品方案、对外路演材料来说，是把“能看”变成“能看且像自家出的”。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：让 AI 助手画架构图，直接进文档"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一句自然语言描述，如“Make me an architecture diagram of my app: frontend, backend, database, Redis cache.”"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个 .html 文件，自包含 SVG，双击即可打开，无需任何运行时依赖。"
+        },
+        {
+          "type": "code",
+          "code": "npx skills add cathrynlavery/diagram-design",
+          "caption": "来源：README Install 节"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：把现有 Mermaid、draw.io 或 PlantUML 图导入重绘"
+        },
+        {
+          "type": "p",
+          "text": "项目提供导入命令，可以把已有的 Mermaid、draw.io、Excalidraw 或 PlantUML 文件转成自己的 HTML+SVG 风格。这意味着你不需要手动重画存量图，让 AI 帮你一键“换皮”。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 .mmd 或 .drawio 文件，加上一句“import this and redraw in our brand”。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "同内容的 HTML+SVG 图，风格与你的品牌一致。"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：生成可交互的探索式图，用于方案评审"
+        },
+        {
+          "type": "p",
+          "text": "对于需要向团队或客户展示的复杂流程，diagram-design 支持生成可交互的 HTML 图，比如带悬停高亮、可展开节点的版本。这比静态图片更能承载信息密度，也更容易在评审中引导讨论。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个流程描述，附上“make it interactive”。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个带交互的 HTML 文件，浏览器里直接演示。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "diagram-design 的核心是一个 **Agent Skill**——即一组按标准结构组织的提示词、参考文档和脚本，放在 `skills/diagram-design/` 目录下。任何支持 Agent Skills 的主机（Claude Code、Cursor、Codex、Copilot、Qoder、Pi 等）都能识别并加载它。"
+        },
+        {
+          "type": "p",
+          "text": "安装后，AI 助手会读取 `SKILL.md` 里的指令和 `references/` 目录下的风格指南、图型模板，然后在对话中根据你的自然语言请求选择合适的图型，并生成一个**单文件 HTML**——SVG 内嵌其中，不依赖外部资源，所以双击就能打开。"
+        },
+        {
+          "type": "p",
+          "text": "项目还提供 `scripts/` 下的辅助脚本，比如 `build-claude-skill-zip.py`，用于把完整技能树打包成 Claude Desktop 能接受的 ZIP（因为桌面端对上传文件数有限制）。另外，`/export-diagram`、`/import-mermaid`、`/import-plantuml`、`/profile`、`/doctor` 这些命令分别对应导出、导入、品牌配置和健康检查功能。"
+        },
+        {
+          "type": "p",
+          "text": "品牌匹配的机制也很直接：`/onboard` 命令会抓取你指定网站的 CSS，提取调色板和字体，写入 `~/.diagram-design/profiles/` 下的配置文件。之后每次生成图，技能都会引用这个 profile，让输出自动带上你的品牌色。"
+        },
+        {
+          "type": "p",
+          "text": "与同类项目相比，它更强调**编辑级输出**而非“能画出来就行”。52 种图型、无阴影的扁平风格、自包含单文件，这些设计决策让它更适合直接进入产品文档或设计稿。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装方式取决于你的主机。最通用的是通过 skills.sh 的 CLI："
+        },
+        {
+          "type": "code",
+          "code": "npx skills add cathrynlavery/diagram-design",
+          "caption": "来源：README Install 节"
+        },
+        {
+          "type": "p",
+          "text": "在 Claude Code 里，也可以用插件市场："
+        },
+        {
+          "type": "code",
+          "code": "/plugin marketplace add cathrynlavery/diagram-design\n/plugin install diagram-design@diagram-design",
+          "caption": "来源：README Install 节"
+        },
+        {
+          "type": "p",
+          "text": "安装后，直接在对话里用自然语言提需求即可，例如：“Make me an architecture diagram of my app: frontend, backend, database, Redis cache.” 技能会自动选型、规划步骤并生成 .html 文件。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Claude Desktop 对上传 ZIP 的文件数有限制（超过 200 个文件会被拒绝），需要先运行 `python3 scripts/build-claude-skill-zip.py` 生成有界 ZIP 再导入。",
+            "独立安装（npx skills add）不会自动跟随市场更新，需要手动运行 `npx skills update diagram-design`。",
+            "如果你打算自定义风格指南，建议用 editable install（克隆仓库并 symlink），否则包更新会覆盖你的修改。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 有 42 个**，仓库创建于 2026-04-16，最近一次推送是 2026-12-01。活跃度尚可，但 42 个未关闭项意味着维护者需要时间响应；如果你依赖快速修复，要留意这些 issue 是否涉及你使用的功能。",
+            "**没有正式 Release**，最新版本信息只存在于 [Releases 页面](https://github.com/cathrynlavery/diagram-design/releases) 的占位状态。README 中多处提到 marketplace 更新机制，但缺少版本号锚点，升级时需依赖 Git 提交或插件市场自身的版本追踪，无法用语义化版本做回归判断。",
+            "**README 明确警告非官方构建**：官方构建只来自本仓库，LittleMight 公司发布插件目录列表，其他名称的列表是未授权副本。这意味着从第三方源安装可能得到过期或篡改版本，安全上必须只从官方仓库或官方 marketplace 安装。",
+            "**Claude Desktop 有文件数限制**：完整 skill 树超过 200 个文件，Claude Desktop 的 ZIP 上传会拒绝，需要运行 `python3 scripts/build-claude-skill-zip.py` 生成有界 ZIP。若你直接用完整目录导入会失败，这是文档里明确写出的操作限制。",
+            "**README 提到 PRIVACY.md 列出网络发送内容**，但本次未提供该文件全文。作为 Agent Skill，它可能向外部服务发送数据；在引入前应自行查阅 PRIVACY.md，确认你的代码或提示词不会泄露敏感信息。",
+            "**README 中多处出现破坏性迁移说明**：例如 standalone `npx skills add` 副本不会自动跟随 Codex marketplace 更新，需要手动移除再重装；Claude Cowork 需要私有仓库镜像才能用组织 marketplace。频繁的安装方式变更对已有用户是迁移成本，升级时需按文档逐步操作。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "候选筛选"
+        },
+        {
+          "type": "p",
+          "text": "从 GitHub 同类搜索中，真正解决「AI 代理生成自包含 HTML+SVG 图表」这一问题的候选有两个，其余要么侧重 draw.io 编辑（DayuanJiang/next-ai-draw-io 需要 MCP server 且输出 draw.io 格式），要么是纯数据可视化而非图表类型库（larashero3-dotcom/lieflat-charts 只做 HTML 图表，无 52 种图表类型）。"
+        },
+        {
+          "type": "kv",
+          "k": "Aryanutkarsh/SeeCode",
+          "v": "★1052，MIT，JavaScript，最近推送 2026-11-24。从 JSON 规范生成动画可探索图表，面向 Claude 等编码代理。但星数远低于本项目，且最近推送早于本项目，维护活跃度较低。"
+        },
+        {
+          "type": "kv",
+          "k": "tt-a1i/archify",
+          "v": "★102099，Apache-2.0，JavaScript，最近推送 2026-12-01。支持 10 种图表类型，含架构诊断、故事视频和 PR 走查，作为 Agent Skill 支持 Claude Code、Codex、Cursor 等。星数更高、最近推送与本项目同日，是更成熟的大规模替代。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：如果你需要 52 种图表类型、品牌匹配（从网站拉取调色板和字体）、以及 draw.io/Mermaid/Excalidraw/PlantUML 导入导出，选本项目。如果你只需要 10 种左右图表类型且更看重星数和大规模社区验证，选 [tt-a1i/archify](https://github.com/tt-a1i/archify)；如果只需要从 JSON 规范生成简单动画图，选 [Aryanutkarsh/SeeCode](https://github.com/Aryanutkarsh/SeeCode)。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**适合用**：团队需要品牌一致的架构图、象限图、时序图，且希望输出为单个可双击打开的 HTML 文件，不依赖 Mermaid 或外部渲染服务。",
+            "**适合用**：已经在用 Claude Code、Codex、Cursor、Copilot、Qoder、Pi 等 Agent Skills 主机的开发者，因为安装路径覆盖了这些平台，且支持 marketplace 自动更新。",
+            "**适合用**：需要从 draw.io、Mermaid、Excalidraw、PlantUML 导入现有图表，或导出 PNG/SVG 的团队，README 明确列出这些导入导出能力。"
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "**别用**：如果你需要正式语义化版本和稳定 Release 来管理生产依赖，本项目目前无正式 Release，版本追踪依赖 Git 提交，风险较高。",
+            "**别用**：如果你在 Claude Desktop 上无法运行构建脚本生成有界 ZIP，因为完整 skill 树超过 200 文件会被拒绝上传，安装会直接失败。",
+            "**别用**：如果你不能接受 Agent Skill 可能发送网络请求（PRIVACY.md 未在本次资料中公开全文），或你的环境禁止外部数据外传，应先审阅隐私政策再决定。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/cathrynlavery/diagram-design)",
+            "[README](https://github.com/cathrynlavery/diagram-design#readme)",
+            "[Releases 页面](https://github.com/cathrynlavery/diagram-design/releases)",
+            "[Issues 页面](https://github.com/cathrynlavery/diagram-design/issues)",
+            "[项目主页](https://diagramdesign.dev)",
+            "[替代候选：tt-a1i/archify](https://github.com/tt-a1i/archify)",
+            "[替代候选：Aryanutkarsh/SeeCode](https://github.com/Aryanutkarsh/SeeCode)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-02。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "cathrynlavery/diagram-design",
+    "stars": 77025,
+    "language": "HTML",
+    "license": "MIT",
+    "lastCommit": "2026-12-01",
+    "openIssues": 42,
+    "trending": {
+      "window": "日榜",
+      "rank": 9,
+      "gained": 893,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2007,
+    "codeBlocks": 3,
+    "minutes": 7.3,
+    "asOf": "2026-12-02"
+  }
+}

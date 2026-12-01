@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "issues": [
+    {
+      "date": "2026-12-02",
+      "title": "diagram-design：让 AI 画图，不再靠 Mermaid 糊弄",
+      "oneLiner": "一个 Agent Skill，让 Claude Code、Cursor、Codex 等 AI 编程助手用 52 种图型输出品牌一致的 HTML+SVG 图，无需阴影和 Mermaid 的粗糙。",
+      "category": "AI 编程助手 · 数据可视化 · Agent Skill",
+      "stars": 77025,
+      "repo": "cathrynlavery/diagram-design",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-01",
       "title": "CLI-Anything：让所有软件变成 AI 智能体的命令行接口",
