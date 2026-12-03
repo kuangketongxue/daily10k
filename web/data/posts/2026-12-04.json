@@ -1,0 +1,276 @@
+{
+  "date": "2026-12-04",
+  "title": "app-store-compliance：让 AI 在提交前拦住 App Store 拒审",
+  "oneLiner": "一个开源 playbook 与预提交守卫，用 128 个拒审模式与 117 个合规期限，帮 iOS/Android 开发者把一周的拒审循环压缩成两分钟扫描。",
+  "category": "移动开发 · 合规 · AI 代理",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "一次 App Store 拒审的典型代价是一周：提交后等数天，收到一行字的拒绝邮件，猜修复方案，重新提交，再等。对团队而言，这不仅是时间，更是发布窗口的错失。"
+        },
+        {
+          "type": "p",
+          "text": "app-store-compliance 把这条循环改写成提交前的一次本地检查。项目 README 的原话是：**「Catch App Store and Google Play rejection causes before the reviewer does.」** 它不保证通过审核，但让风险在代码里还便宜可修时暴露，而不是等审核员说「不」之后。"
+        },
+        {
+          "type": "p",
+          "text": "项目当前收录 **128 个有据可查的拒审模式与修复方案**，并跟踪 **117 个合规期限**（EU AI Act、DSA、COPPA、年龄分级法等）。每个模式都映射到具体指南条款和具体修复步骤，把一行拒审邮件变成有已知答案的已知问题。"
+        },
+        {
+          "type": "p",
+          "text": "它把导致最多拒审的两类检查放在最前面：**可用的演示账号（带活的后端）**，以及**与实际运行时行为匹配的隐私声明**（含每个 SDK）。README 称其为「top modern rejection causes」。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：提交前两分钟快速扫描"
+        },
+        {
+          "type": "p",
+          "text": "适合「马上要提交、能开终端」的开发者。克隆仓库后运行守卫脚本，它会扫描你的 Xcode 项目或 Android 应用目录，输出风险清单，关键问题置顶并标注文件与行号。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "你的 app 项目文件夹路径（含 Xcode 项目或 Android 工程）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "`BLOCKED.`（发现关键拒审风险）、`CLEAR.`（无关键风险，但非批准）、`Rule pack STALE.`（规则包超 60 天未更新）或 `NOT CHECKED.`（未找到项目）"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/mjmirza/app-store-compliance ~/repositories/app-store-compliance\nbash ~/repositories/app-store-compliance/agent-os/hooks/app-store-compliance-guard.sh \"/path/to/your/app\"",
+          "caption": "来源：README「Start here」"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：接入 AI 编码代理，让每次提交自动受检"
+        },
+        {
+          "type": "p",
+          "text": "这是项目对 AI 方向的核心支持。安装脚本会把守卫挂进 Claude Code、Codex CLI、Gemini CLI、Cursor、Copilot 等 **13 种 AI 编码工具**的钩子机制，在代理执行任何提交命令（如上传到 App Store Connect 或 Google Play）前自动运行，发现关键风险即拦截命令。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一条安装命令，选择目标工具（如 `--tool all` 或 `--tool codex`）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "钩子、技能文件（skill）、以及针对部分工具的斜杠命令（如 `/app-store-audit`）；安装验证通过后输出 `Install verified.`"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/mjmirza/app-store-compliance ~/repositories/app-store-compliance\nbash ~/repositories/app-store-compliance/scripts/install.sh --tool all",
+          "caption": "来源：README「Install it into your AI coding tool」"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：非开发者走人工清单"
+        },
+        {
+          "type": "p",
+          "text": "不写代码的人也可以安全走完提交流程。README 提供一份纯英文的预提交检查清单，并建议先完成前两项检查（演示账号与隐私声明），再记录到 `.app-review-readiness.json`。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "你的 app 信息与账号状态"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一份可追踪的提交前就绪记录，供团队复核"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "项目由两层构成：**参考手册（playbook）** 与 **预提交守卫（guard）**。手册是文档与规则库，守卫是执行扫描的 Shell 脚本。两者都放在同一仓库，规则包通过 `git pull` 更新，守卫会检查规则包是否超过 60 天未更新。"
+        },
+        {
+          "type": "p",
+          "text": "守卫的运行机制是：读取你的项目文件（Xcode 工程、Android 清单、`app.json` 或 `app.config`），对照规则库中的 128 个拒审模式做静态匹配。它只扫描代码与配置，不修改你的 app 文件，也不安装任何依赖——README 明确说「Nothing is installed and nothing in your app is changed」。"
+        },
+        {
+          "type": "p",
+          "text": "扫描输出按严重级别排序，关键问题（`[CRITICAL]`）置顶，每条附带触发它的文件与行号，以及对应的 `fix.` 修复建议。末尾的判定行（`BLOCKED.` 或 `CLEAR.`）是给开发者或 AI 代理的最终信号。"
+        },
+        {
+          "type": "p",
+          "text": "对 AI 编码工具的接入，项目采用**钩子（hook）+ 技能（skill）**双通道。钩子放在各工具自己的配置目录（如 `~/.codex/hooks/`、`~/.gemini/hooks/`），技能文件放在 `~/.claude/skills/` 或共享的 `~/.agents/skills/`。安装脚本会为每个工具写入一条钩子配置，并保留原有设置，对已存在的配置文件做日期备份；若配置不是合法 JSON 或键重复，则不重写，改为输出需要手动粘贴的代码块。"
+        },
+        {
+          "type": "p",
+          "text": "安装脚本对每个工具都做了验证：只有把一条提交命令喂进该工具的钩子载荷格式并确认被拦截，才输出 `Install verified.`。对无法确认拦截格式的工具（如 Cline、Amp、Goose），项目不猜测，而是给出明确的手动步骤或建议运行守卫。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "前置条件只有 git 和 bash。README 给出两条命令即可完成首次扫描：先克隆仓库，再对项目目录运行守卫。小项目约 1 秒，大项目最多 1 分钟，守卫会打印耗时。"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/mjmirza/app-store-compliance ~/repositories/app-store-compliance\nbash ~/repositories/app-store-compliance/agent-os/hooks/app-store-compliance-guard.sh \"/path/to/your/app\"",
+          "caption": "来源：README「Start here」"
+        },
+        {
+          "type": "p",
+          "text": "若要把检查接入 AI 编码工具，运行安装脚本，选择工具或 `--tool all`。安装后需按工具要求重启或批准新钩子（如 Codex 需运行 `/hooks` 并批准）。卸载用同一命令加 `uninstall`。"
+        },
+        {
+          "type": "code",
+          "code": "bash ~/repositories/app-store-compliance/scripts/install.sh --tool all",
+          "caption": "来源：README「Install it into your AI coding tool」"
+        },
+        {
+          "type": "list",
+          "items": [
+            "路径要带引号，否则含空格的文件夹名会被拆开；可用拖拽文件夹到终端的方式自动填充路径。",
+            "扫描结果 `CLEAR.` 不等于批准：审核员仍会检查扫描无法覆盖的内容，需按清单完成账号与上架信息检查并记录到 `.app-review-readiness.json`。",
+            "若输出 `Rule pack STALE.`，先 `git pull` 更新规则包再重扫；`NOT CHECKED.` 则检查路径是否正确、临时目录是否可写，托管 Expo 应用可先 `npx expo prebuild` 覆盖原生代码。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 28 个，说明项目活跃但维护压力不小。你要注意：提交 issue 或 PR 前先看是否已有同类讨论，避免重复；同时，28 个未关闭项意味着部分问题可能长期未解决，依赖它时需自行验证关键路径。",
+            "最近推送为 2026-12-03，与最新 Release v2.5.7 同日，项目处于高频迭代期。你要注意：每次更新可能引入行为变化，建议在 CI 中锁定版本或定期运行 git pull 并回归测试。",
+            "README 明确说明「It does not guarantee approval」，扫描只能证明部分风险点，且「NOT CHECKED」状态表示未找到项目或无法写入扫描文件时，守卫会放行命令。你要注意：不要将 CLEAR 视为通过保证，仍需人工完成账户与列表检查；在 CI 中若看到 NOT CHECKED，应视为失败而非成功。",
+            "许可证未声明。你要注意：商用或再分发前需与作者确认授权条款，避免法律风险；同时，未声明许可证可能影响企业合规流程。",
+            "README 提到规则包超过 60 天会提示 STALE，要求 git pull 更新。你要注意：若长期不更新，扫描依据可能过时，导致漏检新规；建议设置定时任务或 CI 检查规则包年龄。",
+            "项目通过 README 推广个人网站 next8n.com 与 X 账号，但未发现明显的商业产品捆绑。你要注意：保持警惕，但当前证据不足以认定其为营销工具；若未来出现付费功能，需重新评估。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类候选筛选"
+        },
+        {
+          "type": "p",
+          "text": "在候选列表中，只有 dpearson2699/swift-ios-skills 与 Core-Mate/OpenGUI 涉及移动应用合规或审核相关，但两者均非直接替代。swift-ios-skills 聚焦 iOS 开发技能而非审核模式，OpenGUI 是 Android GUI 代理框架，不处理商店拒绝。appwrite 是后端平台，paseo 是代理编排工具，均不解决同一问题。"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "dpearson2699/swift-ios-skills（★1341，未声明许可证，Python，最近推送 2026-07-31）"
+        },
+        {
+          "type": "p",
+          "text": "适用场景：为 iOS 26+ 提供 Swift 6.3 与 SwiftUI 的 Agent Skills，可辅助开发，但不覆盖 App Store 拒绝模式或隐私清单检查。"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "Core-Mate/OpenGUI（★1823，未声明许可证，HTML，最近推送 2026-11-16）"
+        },
+        {
+          "type": "p",
+          "text": "适用场景：Android GUI 代理框架，用于手机使用 AI 操作真实应用，与商店提交合规无关。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：若你需要的是开发辅助技能或 GUI 自动化，可考虑上述项目；但若核心需求是避免 App Store 与 Google Play 拒绝，本项目是当前唯一成熟的同类工具，没有真正同类的替代方案。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "即将提交 iOS 或 Android 应用的开发者，尤其是曾遭遇过拒绝、希望提前发现风险的人。",
+            "使用 AI 编码工具（如 Claude Code、Codex、Gemini CLI）的团队，可将守卫集成到提交流程，自动阻止高风险提交。",
+            "非开发者但负责提交流程的产品或运营人员，可阅读清单完成账户与隐私声明检查。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要保证审核通过的项目，因为 README 明确不保证批准，且扫描无法覆盖人工审查部分。",
+            "无法接受未声明许可证的团队，尤其是企业环境，需先确认授权。",
+            "没有 git 或 bash 环境的用户，因为安装与运行依赖这两个工具，且部分 AI 工具需 python3。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/mjmirza/app-store-compliance)",
+            "[README](https://github.com/mjmirza/app-store-compliance/blob/main/README.md)",
+            "[Releases 页面](https://github.com/mjmirza/app-store-compliance/releases)",
+            "[Issues 页面](https://github.com/mjmirza/app-store-compliance/issues)",
+            "[项目主页](https://mjmirza.github.io/app-store-compliance/)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-04。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "mjmirza/app-store-compliance",
+    "stars": 10891,
+    "language": "Shell",
+    "lastCommit": "2026-12-03",
+    "openIssues": 28,
+    "version": "v2.5.7",
+    "trending": {
+      "window": "日榜",
+      "rank": 12,
+      "gained": 399,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2045,
+    "codeBlocks": 4,
+    "minutes": 8.1,
+    "asOf": "2026-12-04"
+  }
+}

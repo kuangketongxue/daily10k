@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "issues": [
+    {
+      "date": "2026-12-04",
+      "title": "app-store-compliance：让 AI 在提交前拦住 App Store 拒审",
+      "oneLiner": "一个开源 playbook 与预提交守卫，用 128 个拒审模式与 117 个合规期限，帮 iOS/Android 开发者把一周的拒审循环压缩成两分钟扫描。",
+      "category": "移动开发 · 合规 · AI 代理",
+      "stars": 10891,
+      "repo": "mjmirza/app-store-compliance",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-03",
       "title": "minimind：两小时从零训练出你的 64M 大模型",
