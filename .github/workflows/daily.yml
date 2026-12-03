@@ -1,4 +1,4 @@
-name: daily-report
+﻿name: daily-report
 
 on:
   schedule:
@@ -23,6 +23,7 @@ on:
     - cron: "0 2 * * *"    # 北京 10:00 补跑：早间批次全部失败时仍有一次机会
     - cron: "0 6 * * *"    # 北京 14:00 晚间前的最后一次机会
     - cron: "0 11 * * *"   # 北京 19:00 当天最后一次机会
+    - cron: "30 13 * * *"  # 北京 21:30 最后兜底：当天还没出稿才真的动手
   workflow_dispatch:
     inputs:
       date:
