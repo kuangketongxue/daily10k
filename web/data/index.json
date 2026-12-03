@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "issues": [
+    {
+      "date": "2026-12-03",
+      "title": "minimind：两小时从零训练出你的 64M 大模型",
+      "oneLiner": "一个开源 Python 库，让开发者用两小时从零训练一个 64M 参数的语言模型，适合 AI 初学者和快速原型验证。",
+      "category": "AI · 大模型训练 · 开源工具",
+      "stars": 74950,
+      "repo": "jingyaogong/minimind",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-02",
       "title": "diagram-design：让 AI 画图，不再靠 Mermaid 糊弄",
