@@ -28,10 +28,8 @@ const AI_BASE = (process.env.AI_BASE_URL || cfg.baseUrl || '').replace(/\/+$/, '
 const AI_MODEL = process.env.AI_MODEL || cfg.model;
 const GH_TOKEN = process.env.GITHUB_TOKEN || cfg.githubToken || '';
 const DRY_RUN = /^(1|true)$/i.test(String(process.env.DRY_RUN || ''));
-if (!AI_KEY || !AI_BASE || !AI_MODEL) {
-  console.error('缺少 AI 配置（config.json 或 AI_API_KEY/AI_BASE_URL/AI_MODEL）');
-  process.exit(1);
-}
+// 配置缺失只在真正跑生成时才算错误；模块被测试 import 时不应直接退出进程
+const MISSING_AI = !AI_KEY || !AI_BASE || !AI_MODEL;
 
 const log = (...a) => console.log('[万星日报]', ...a);
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -582,6 +580,10 @@ async function findAlternatives(repo) {
 const SYSTEM_PROMPT = `你是《万星日报》的主笔，一名严谨的中文科技分析师。读者是开发者与技术决策者。文章风格：正式、专业、克制——用事实和数字说话，给出可执行的判断，不做营销式吹捧。禁止使用"赋能""颠覆""革命性"这类词。
 
 输出要求：只输出一个 JSON 对象（不要 markdown 代码围栏、不要多余文字）。
+JSON 必须严格合法。写长文时最容易踩的三个坑，务必避开：
+- 每个对象、每个数组元素之间都要有英文逗号，不能省略；
+- 字符串值内部不能出现未转义的英文双引号 "，需要引用原文时改用中文引号「」；代码里的双引号统一写成 \u0022；
+- 字符串值内部不能有真实换行，代码块的多行用 \n 表示。
 
 block 类型：
 { "type": "p", "text": "段落，可用 **加粗** 和 \`行内代码\`" }
@@ -646,12 +648,92 @@ const PART_B = `本次只写文章的后 4 个 section。输出 JSON：
 
 所有链接必须写成 [标签](URL) 形式，标签用「仓库首页」「README」「Releases 页面」「Issues 页面」「项目主页」这类人类可读名称，不要把 URL 本身当链接文本。`;
 
-function extractJson(text) {
-  const cleaned = text.replace(/```(?:json)?/gi, '').trim();
+// 模型写长文最常见的两种坏法：漏写元素之间的逗号、末尾多一个逗号。
+// 2026-12-03 连续 4 个批次全挂在 "Expected ',' or ']' after array element"，
+// 每次整篇重试都修不回来 —— 所以先在本地把 JSON 修好，再决定要不要重试。
+export function addMissingCommas(src) {
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  let last = ''; // 上一个有效 token：'val'=值结尾，'punct'=结构符号
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inStr) {
+      out += ch;
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') { inStr = false; last = 'val'; }
+      continue;
+    }
+    if (ch === '"') {
+      if (last === 'val') out += ',';
+      out += ch; inStr = true; last = 'punct';
+      continue;
+    }
+    if (ch === '{' || ch === '[') {
+      if (last === 'val') out += ',';
+      out += ch; last = 'punct';
+      continue;
+    }
+    if (ch === '}' || ch === ']') { out += ch; last = 'val'; continue; }
+    if (ch === ':' || ch === ',') { out += ch; last = 'punct'; continue; }
+    if (/\s/.test(ch)) { out += ch; continue; }
+    out += ch; last = 'val'; // 数字、true/false/null
+  }
+  return out;
+}
+
+// 从任意文本里截出第一个完整的 JSON 对象（按括号配对，跳过字符串内部）
+function firstJsonObject(text) {
+  const start = text.indexOf('{');
+  if (start === -1) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{' || ch === '[') depth++;
+    else if (ch === '}' || ch === ']') {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return null; // 括号没闭合，通常是被截断了
+}
+
+export function extractJson(text) {
+  const cleaned = String(text)
+    .replace(/^\uFEFF/, '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/```(?:json)?/gi, '');
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
   if (start === -1 || end === -1) throw new Error('回复中没有 JSON');
-  return JSON.parse(cleaned.slice(start, end + 1));
+  const raw = firstJsonObject(cleaned) || cleaned.slice(start, end + 1);
+  const attempts = [
+    raw,
+    addMissingCommas(raw),
+    addMissingCommas(raw).replace(/,\s*([}\]])/g, '$1'),
+  ];
+  let lastErr;
+  for (const s of attempts) {
+    try {
+      return JSON.parse(s);
+    } catch (e) { lastErr = e; }
+  }
+  // 修不好就把出错位置附近的原文打出来，下次看 Actions 日志能直接定位
+  const m = /position (\d+)/.exec(lastErr.message);
+  if (m) {
+    const at = Number(m[1]);
+    log(`JSON 修复失败：${lastErr.message}`);
+    log(`出错片段：…${raw.slice(Math.max(0, at - 160), at + 60).replace(/\n/g, '⏎')}…`);
+  }
+  throw lastErr;
 }
 
 function factsBlock(repo, release, alternatives, heat, themes) {
@@ -708,6 +790,9 @@ async function callLLM(messages) {
   const choice = data.choices?.[0];
   const content = choice?.message?.content;
   if (!content) throw new Error(`LLM 回复为空（finish_reason=${choice?.finish_reason}）`);
+  if (choice.finish_reason === 'length') {
+    throw new Error('LLM 输出被截断（finish_reason=length），本次内容不完整');
+  }
   return extractJson(content);
 }
 
@@ -768,7 +853,8 @@ async function genPart(partPrompt, expect, facts, readme, themes, minChars) {
       return part;
     } catch (e) {
       lastErr = e;
-      const wait = Math.max(e.status === 429 ? 15000 : 3000, e.retryAfterMs || 0);
+      // 429 是限流，越退越长；其余（多半是 JSON 写坏）3 秒后立刻重来
+      const wait = Math.max(e.status === 429 ? Math.min(60000, 15000 * attempt) : 3000, e.retryAfterMs || 0);
       log(`写稿第 ${attempt} 次失败：${e.message}（${Math.round(wait / 1000)}s 后重试）`);
       // 字数不够时把差距反馈给模型让它扩写，而不是原样重发一遍
       if (/^字数不足/.test(e.message) && attempt < 3) {
@@ -778,7 +864,84 @@ async function genPart(partPrompt, expect, facts, readme, themes, minChars) {
           content: `你上一稿正文只有 ${got} 个汉字，少于本栏要求的 ${minChars} 字。请扩写：在不编造事实、不新增链接、不重复已写内容的前提下，补充具体场景、机制细节与依据，保持段落短小。只输出同样的 JSON。`,
         });
       }
+      // JSON 写坏了也把错误告诉模型，让它知道上次错在哪，而不是原样再赌一次
+      const jsonErr = /JSON|Unexpected|Expected|after array element|after property/i.test(e.message);
+      if (jsonErr && attempt < 3) {
+        messages.push({
+          role: 'user',
+          content: `你上一次输出不是合法 JSON（${e.message}）。请重新输出完整 JSON：每个对象和数组元素之间都要有英文逗号；字符串里的英文双引号改写为 \\u0022；代码块的换行写成 \\n；不要输出 JSON 以外的任何文字。`,
+        });
+      }
       await sleep(wait);
+    }
+  }
+  // 整篇连写 3 次都不合法：退化成逐栏生成，别让一个逗号毁掉整期。
+  // 单栏输出短得多，漏逗号/写坏的概率低一个量级。
+  log(`「${expect.join('/')}」整篇 3 次未通过，改为逐栏生成`);
+  const sections = [];
+  for (const name of expect) {
+    sections.push(await genOneSection(partPrompt, name, facts, readme, themes));
+  }
+  const fallback = { sections };
+  if (expect[0] === HEADINGS[0]) Object.assign(fallback, await genMeta(facts));
+  return fallback;
+}
+
+// ── 逐栏兜底（2026-12-03）──
+// 整篇 JSON 反复写坏时用：语境不变，只把输出缩到一栏。
+async function genOneSection(partPrompt, heading, facts, readme, themes) {
+  const intro = `${partPrompt}
+本次只输出这一栏，不要输出其它栏目。JSON 结构：
+{"heading":"${heading}","blocks":[...]}`;
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    {
+      role: 'user',
+      content: `${intro.replace('{今天日期}', today()).replace('{选题}', themes.length ? themes.join('、') : '通用读者')}\n\n项目事实：\n${facts}\n\nREADME（可能截断）：\n${readme || '（未能获取 README，不要编造命令与输出）'}`,
+    },
+  ];
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const raw = await callLLM(messages);
+      const sec = Array.isArray(raw.sections) ? raw.sections[0] : raw;
+      if (!sec || !Array.isArray(sec.blocks) || !sec.blocks.length) throw new Error('单栏内容为空');
+      if (!String(sec.heading || '').includes(heading)) sec.heading = heading;
+      validateBlocks({ sections: [sec] });
+      return sec;
+    } catch (e) {
+      lastErr = e;
+      const wait = Math.max(e.status === 429 ? 20000 * attempt : 4000, e.retryAfterMs || 0);
+      log(`单栏「${heading}」第 ${attempt} 次失败：${e.message}（${Math.round(wait / 1000)}s 后重试）`);
+      await sleep(wait);
+    }
+  }
+  throw lastErr;
+}
+
+// 逐栏兜底时，PART_A 的标题信息单独要一次（输出极小，几乎不会被写坏）
+async function genMeta(facts) {
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    {
+      role: 'user',
+      content: `只输出标题信息，不要写正文。JSON：
+{"title":"项目名：一句话点睛式标题（如 graphify：让 AI 查图，不再翻文件）","oneLiner":"一句话概括它是什么、给谁用（40-60字，陈述句）","category":"领域标签，用 · 分隔"}
+
+项目事实：
+${facts}`,
+    },
+  ];
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const meta = await callLLM(messages);
+      if (!meta.title || !meta.oneLiner || !meta.category) throw new Error('标题字段不全');
+      return meta;
+    } catch (e) {
+      lastErr = e;
+      log(`标题信息第 ${attempt} 次失败：${e.message}`);
+      await sleep(3000);
     }
   }
   throw lastErr;
@@ -918,14 +1081,43 @@ export function rebuildIndex(dataDir = DATA_DIR) {
   writeFileSync(join(dataDir, 'index.json'), JSON.stringify({ updated: today(), issues }, null, 2) + '\n');
 }
 
+// 目标日期（2026-12-03 补齐）：workflow 的注释一直承诺「缺期补写」，
+// 但脚本里其实没实现 —— 当天一旦失败，那一天就永久空着。
+// 规则：显式 TARGET_DATE 优先；否则先写今天；今天已有稿就补最近 3 天里最新的空档。
+export function pickTarget(todayStr, force, postsDir = POSTS_DIR) {
+  const fixed = String(process.env.TARGET_DATE || '').trim();
+  if (fixed) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fixed)) throw new Error(`TARGET_DATE 应为 YYYY-MM-DD，收到「${fixed}」`);
+    return fixed;
+  }
+  if (force) return todayStr;
+  const has = (d) => existsSync(join(postsDir, `${d}.json`));
+  if (!has(todayStr)) return todayStr;
+  const base = Date.parse(todayStr + 'T00:00:00Z');
+  for (let i = 1; i <= 3; i++) {
+    const d = new Date(base - i * 86400000).toISOString().slice(0, 10);
+    if (!has(d)) return d;
+  }
+  return todayStr;
+}
+
 export async function main() {
-  const date = today();
+  if (MISSING_AI) {
+    console.error('缺少 AI 配置（scripts/config.json 或 AI_API_KEY/AI_BASE_URL/AI_MODEL）');
+    process.exit(1);
+  }
+  const todayStr = today();
+  const force = /^(1|true)$/i.test(String(process.env.FORCE_REGEN || ''));
+  const date = pickTarget(todayStr, force);
   log('开始生成', date, '这一期…');
+  if (date !== todayStr) {
+    log(process.env.TARGET_DATE ? `按指定日期生成：${date}` : `今日 ${todayStr} 已有稿，本轮补最近空档 ${date}`);
+  }
 
   // 定时任务在北京时间一天内有多批（16:00~23:30 UTC，见 daily.yml）；
-  // 当天已生成时后面的批次直接跳过，手动运行不受影响
-  if (!DRY_RUN && process.env.GITHUB_EVENT_NAME === 'schedule' && existsSync(join(POSTS_DIR, `${date}.json`))) {
-    log(`今日 ${date} 的日报已存在，跳过本次定时批次`);
+  // 目标日期已有稿时后面的批次直接跳过，手动运行不受影响
+  if (!DRY_RUN && !force && process.env.GITHUB_EVENT_NAME === 'schedule' && existsSync(join(POSTS_DIR, `${date}.json`))) {
+    log(`${date} 的日报已存在，跳过本次定时批次`);
     return;
   }
 
