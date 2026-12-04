@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "issues": [
+    {
+      "date": "2026-12-05",
+      "title": "Orca：让 AI 代理舰队在你的 IDE 里有序航行",
+      "oneLiner": "Orca 是一个开源的多代理编排平台，让你用自己的 Claude Code、Codex 等订阅，在桌面、移动端和远程主机上并行运行、审查和调度多支 AI 代理舰队。",
+      "category": "AI 代理编排 · 开发者工具 · TypeScript · MIT",
+      "stars": 156253,
+      "repo": "stablyai/orca",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-04",
       "title": "app-store-compliance：让 AI 在提交前拦住 App Store 拒审",

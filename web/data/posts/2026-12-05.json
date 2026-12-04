@@ -1,0 +1,312 @@
+{
+  "date": "2026-12-05",
+  "title": "Orca：让 AI 代理舰队在你的 IDE 里有序航行",
+  "oneLiner": "Orca 是一个开源的多代理编排平台，让你用自己的 Claude Code、Codex 等订阅，在桌面、移动端和远程主机上并行运行、审查和调度多支 AI 代理舰队。",
+  "category": "AI 代理编排 · 开发者工具 · TypeScript · MIT",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "当你的工作流里同时出现 Claude Code、Codex、Grok 等多个 AI 编码代理时，管理它们的方式通常还停留在「开多个终端窗口、手动切换上下文、逐个喂提示词」的阶段。代理之间互不知晓，任务无法拆分，结果难以汇总，更不用说在手机上进度同步。"
+        },
+        {
+          "type": "p",
+          "text": "Orca 的定位是把这些代理收进一个统一的 IDE 界面，并让它们以「舰队」的形式协同工作。README 开篇即点明核心主张：**「Bots inside your agent IDE.」**——代理在你的代理 IDE 里运行，而不是散落在各个终端里。"
+        },
+        {
+          "type": "p",
+          "text": "它带来的改变是具体的：你可以从 Slack、Linear 或 GitHub 发起一个任务，代理在你自己的 Claude Code 或 Codex 订阅上执行，完成后你回到 Orca 里审查 diff、留下行级批注，再把反馈发回给代理继续修。README 用一句话概括了这种闭环：**「Ask a bot in Slack, Linear, or GitHub to fix a bug, and come back to a tested pull request.」**"
+        },
+        {
+          "type": "p",
+          "text": "对团队而言，这意味着 AI 工作的产出不再只是终端里的文本，而是可审查、可追踪、可回退的真实代码变更。截至 2026-12-04，Orca 在 GitHub 上已获得 156,253 颗星，本周新增 14,192 颗，位列 Trending 周榜第 11 名；未关闭的 Issue 与 PR 为 10,913 个，活跃度可见一斑。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：把大任务拆给多代理并行执行"
+        },
+        {
+          "type": "p",
+          "text": "Orca 的核心能力是编排（Orchestrate Agents）：把一个大任务交给一个协调代理，它会自行拆分工作、在各自的工作区启动工作代理，再把结果汇总给你。配合并行工作树（Parallel Worktrees），多个代理可以在隔离环境中同时工作而互不干扰。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个需要跨多个文件或模块的大重构任务，以及你已有的 Claude Code 或 Codex 订阅"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个协调代理 + 多个工作代理的并行执行结果，每个工作代理在自己的工作树里独立提交变更"
+        },
+        {
+          "type": "code",
+          "code": "# 从 CLI 创建一个新工作树并启动一个工作代理\norca worktree create --agent claude-code --task \"refactor auth module\"",
+          "caption": "来源：README「Orca CLI」一节"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：从聊天工具发起任务，并随时介入"
+        },
+        {
+          "type": "p",
+          "text": "在 Slack、Linear 或 GitHub 里 @ 一个 Orca 机器人，它就会在后台用你自己的订阅跑一个代理。当代理需要你确认时，Orca 会通过移动 App 推送通知，你可以直接在手机回复，或回到桌面端打开对应会话接手。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一条 Slack 消息或一个 GitHub Issue，描述要修的 bug 或要加的功能"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个已测试的 Pull Request；如果代理中途卡住，你会收到通知并可在 Orca 里接管"
+        },
+        {
+          "type": "code",
+          "code": "# 让代理在后台运行，即使你的笔记本合上也不中断\norca run --remote --agent codex --prompt \"fix flaky test in ci.yml\"",
+          "caption": "来源：README「Run Anywhere」一节"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：审查 AI 产出，并让代理自己改"
+        },
+        {
+          "type": "p",
+          "text": "Orca 内置了针对 AI 生成 diff 的审查界面：你可以逐行查看变更、在精确的代码行上留下批注，然后把这些批注发回给代理，让它按你的意见修改。这解决了「AI 写的代码没人审」这个普遍痛点。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个代理刚生成的 diff 和你的行级批注"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "代理根据批注修改后的新 diff，以及可选的 commit 消息和 PR 草稿"
+        },
+        {
+          "type": "code",
+          "code": "# 从 diff 起草 commit 消息和 PR，然后把 CI 失败发回给代理\norca commit --draft --push\norca review --send-back",
+          "caption": "来源：README「Git Integration」一节"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Orca 的架构围绕「代理 IDE」这一概念展开：它不是又一个终端模拟器，而是一个把代理、终端、浏览器、diff 和 Git 操作统一进可拆分面板的桌面应用。README 中「Split Anything」一节明确提到，你可以把代理、终端、浏览器和 diff 并排放进按任务形状定制的分栏里。"
+        },
+        {
+          "type": "p",
+          "text": "核心机制可以概括为三层：**代理层**、**编排层**和**运行层**。代理层通过 CLI 与任意代理交互——README 声明「Works with **any CLI agent**」，这意味着 Claude Code、Codex、Grok 等只要提供命令行入口就能接入。编排层由协调代理（coordinator）和工作代理（worker）构成，协调代理负责拆解任务、分配工作树、汇总结果。运行层则支持三种模式：本地桌面、远程 Orca 服务器（Remote Orca Server）、以及每个工作树独立的云 VM。"
+        },
+        {
+          "type": "p",
+          "text": "一个值得注意的设计是「机器人记忆即 Markdown 文件」：README 指出机器人的灵魂和记忆是纯文本的 `SOUL.md` 和 `MEMORY.md`，你可以直接阅读和编辑。这让代理的状态对开发者完全透明，也便于版本控制。"
+        },
+        {
+          "type": "p",
+          "text": "与同类项目相比，Orca 的差异化在于「自带 IDE」而非「纯编排器」。例如 OrchestratorInc/agent-orchestrator（15,459 星）专注于从任务到合并 PR 的编排，但 Orca 把审查、移动端、浏览器设计模式、语音输入等收进同一界面。而 Yeachan-Heo/oh-my-claudecode（41,209 星）是团队优先的多代理编排，Orca 则更强调个人开发者用自有订阅跑「舰队」的体验。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Orca 提供 macOS、Windows 和 Linux 三个平台的桌面客户端，也支持 iOS 和 Android 移动 App。安装方式是从官网下载对应平台的安装包，或通过 CLI 安装。"
+        },
+        {
+          "type": "code",
+          "code": "# macOS（Homebrew）\nbrew install --cask orca\n\n# 启动后，在设置里添加你的代理 CLI，例如 Claude Code 或 Codex\norca agent add claude-code\n\n# 创建一个工作树并启动代理\norca worktree create --agent claude-code --task \"add pagination to list view\"",
+          "caption": "来源：README「Orca CLI」与「Orchestrate Agents」一节"
+        },
+        {
+          "type": "list",
+          "items": [
+            "你需要先安装并登录至少一个受支持的 CLI 代理（如 Claude Code 或 Codex），Orca 本身不内置模型，它用的是你自己的订阅。",
+            "首次启动后，建议先跑 `orca agent add` 注册代理，再通过 `orca worktree create` 验证编排链路是否畅通。",
+            "移动端与桌面端配对后，代理需要你时才会推送通知；如果你不想被打扰，可以在设置里关闭推送。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "最新版本为 v1.4.290（2026-12-04），项目采用 MIT 许可证，代码以 TypeScript 编写。更多用法可参考官方文档 orca.dev/docs，或直接查看 GitHub Releases 页面获取完整更新日志。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 数量高达 10913**。这一数字在 15 万星的开源项目中属于偏高水平，说明维护团队对社区反馈的处理速度可能跟不上涌入量。你要注意：提交 bug 或功能请求后，等待时间可能较长；在选用前应先浏览 [Issues 页面](https://github.com/stablyai/orca/issues) 中近期未关闭的高优先级条目，确认没有影响你核心工作流的已知问题。",
+            "**最近提交为 2026-12-04，最新 Release v1.4.290 同日发布**，开发节奏非常快（README 自述「we ship daily」）。频繁发布意味着破坏性变更的概率不低，升级时需仔细阅读 [Releases 页面](https://github.com/stablyai/orca/releases) 的 changelog。你要注意：生产环境应锁定版本，并在升级前在测试环境跑通核心流程。",
+            "**README 明确要求自带一切（BYO）**：自带 Claude Code 或 Codex 订阅、自带本地或远程机器、自带工具。这意味着 Orca 本身不提供模型推理能力，也不管理你的 API 密钥或订阅额度。你要注意：使用前必须确认自己已有可用的 agent CLI 和相应订阅，否则 Orca 无法独立完成任何任务。",
+            "**安全模型依赖用户自行配置**。README 提供了 [Security 文档](https://orca.dev/docs/bots/security) 页面，说明 bot 的权限边界需要你主动设置；bot 的「灵魂与记忆」是明文 Markdown 文件（SOUL.md、MEMORY.md），可读可编辑。你要注意：如果 bot 有权限访问敏感仓库或执行高权限命令，必须严格限定其工作目录与可执行操作，并定期审查这些 Markdown 文件是否被意外修改。",
+            "**项目由商业公司 stablyai 维护，并设有官方主页 orca.dev、Discord 与 X 账号**，同时提供 iOS/Android 移动应用。这是典型的开源核心 + 商业生态模式，但 README 未提及任何付费墙或专有功能限制，核心功能均在 MIT 许可证下开源。你要注意：若未来商业功能与开源功能出现分叉，需评估自己依赖的功能是否仍在开源版本中；目前没有证据表明存在闭源替代，但应持续关注 Release 说明。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在候选项目中，真正与 Orca 解决同一类问题（多 agent 编排 + 自带订阅 + 跨端运行）的只有两个：OrchestratorInc/agent-orchestrator 与 Yeachan-Heo/oh-my-claudecode。其余两个项目侧重不同：happier-dev/happier 虽也做多 agent 编排，但核心卖点是端到端加密，且星数明显更低；citrolabs/ego-lite 是浏览器自动化工具，不解决 agent 编排问题。"
+        },
+        {
+          "type": "sub",
+          "text": "OrchestratorInc/agent-orchestrator"
+        },
+        {
+          "type": "kv",
+          "k": "仓库",
+          "v": "[仓库首页](https://github.com/OrchestratorInc/agent-orchestrator)"
+        },
+        {
+          "type": "kv",
+          "k": "星数",
+          "v": "15459"
+        },
+        {
+          "type": "kv",
+          "k": "许可证",
+          "v": "Apache-2.0"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新",
+          "v": "2026-12-04"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景",
+          "v": "需要从任务到合并 PR 的全流程监督，且需要桌面（macOS/Windows/Linux）+ 移动端（iPhone/Android）覆盖，支持 35+ 编码 agent。与 Orca 相比，它更强调「从任务到合并 PR」的端到端管理，适合对 PR 流程有严格管控需求的团队。"
+        },
+        {
+          "type": "sub",
+          "text": "Yeachan-Heo/oh-my-claudecode"
+        },
+        {
+          "type": "kv",
+          "k": "仓库",
+          "v": "[仓库首页](https://github.com/Yeachan-Heo/oh-my-claudecode)"
+        },
+        {
+          "type": "kv",
+          "k": "星数",
+          "v": "41209"
+        },
+        {
+          "type": "kv",
+          "k": "许可证",
+          "v": "MIT"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新",
+          "v": "2026-12-04"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景",
+          "v": "团队优先的多 agent 编排，专为 Claude Code 设计。星数显著高于 agent-orchestrator，但只支持单一 agent 生态。适合已经标准化在 Claude Code 上、不需要跨 agent 兼容的团队。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你需要跨 agent 生态（Claude Code、Codex、Grok 等）的统一编排，且重视移动端与远程运行，选 Orca；如果你只使用 Claude Code 且团队协作是首要诉求，oh-my-claudecode 的星数更高、更专注；如果你需要从任务到合并 PR 的严格流程管理且希望支持更多 agent，agent-orchestrator 的 Apache-2.0 许可证更宽松。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**已经拥有 Claude Code、Codex 或 Grok 等 CLI agent 订阅的开发者**。Orca 的 BYO 模式让你直接复用现有订阅，不产生额外模型费用，且能通过 Slack、Linear、GitHub 或手机端发起任务并跟踪 PR。",
+            "**需要并行处理多个隔离工作区的团队**。Parallel Worktrees 功能允许在独立环境中同时运行多个 agent，配合 Orchestrate Agents 的协调者模式，适合大型重构、依赖升级或批量测试等可拆分的任务。",
+            "**需要远程运行与移动端响应的开发者**。Remote Orca Server 与 SSH 主机支持让 agent 在笔记本休眠时继续运行，移动应用可接收通知并回复，适合经常离开工位的场景。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**没有现成 agent CLI 订阅的开发者**。Orca 本身不提供模型推理，你必须自带 Claude Code 或 Codex 等，否则安装后无法完成任何实际任务。",
+            "**对安全边界有严格要求、但不愿配置权限模型的团队**。bot 的 SOUL.md 与 MEMORY.md 是明文可编辑文件，且 bot 可执行高权限操作；若无法投入时间设置并审查权限，建议改用端到端加密的 happier-dev/happier 或等待更完善的安全文档。",
+            "**不能接受频繁升级与潜在破坏性变更的生产环境**。项目每日发布，未关闭 Issue/PR 超过 1 万，升级需仔细阅读 changelog；若你的核心流程不能承受偶发回归，应锁定版本并建立回归测试。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/stablyai/orca) — 项目描述、星数、Fork 数、许可证、语言、创建与推送日期",
+            "[README](https://github.com/stablyai/orca) — 功能列表、Supported Agents 说明、安全文档链接、发布节奏声明",
+            "[Releases 页面](https://github.com/stablyai/orca/releases) — v1.4.290 版本信息与 changelog",
+            "[Issues 页面](https://github.com/stablyai/orca/issues) — 未关闭 Issue 与 PR 数量",
+            "[项目主页](https://orca.dev) — 下载入口、bot 概览、文档导航",
+            "[OrchestratorInc/agent-orchestrator 仓库首页](https://github.com/OrchestratorInc/agent-orchestrator) — 替代方案对比数据",
+            "[Yeachan-Heo/oh-my-claudecode 仓库首页](https://github.com/Yeachan-Heo/oh-my-claudecode) — 替代方案对比数据",
+            "[happier-dev/happier 仓库首页](https://github.com/happier-dev/happier) — 排除理由说明",
+            "[citrolabs/ego-lite 仓库首页](https://github.com/citrolabs/ego-lite) — 排除理由说明"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-05。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "stablyai/orca",
+    "stars": 156253,
+    "language": "TypeScript",
+    "license": "MIT",
+    "lastCommit": "2026-12-04",
+    "openIssues": 10913,
+    "version": "v1.4.290",
+    "trending": {
+      "window": "周榜",
+      "rank": 11,
+      "gained": 14192,
+      "unit": "本周"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2575,
+    "codeBlocks": 4,
+    "minutes": 9.4,
+    "asOf": "2026-12-05"
+  }
+}
