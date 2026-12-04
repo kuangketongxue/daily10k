@@ -100,9 +100,14 @@
     return fetch(u.url + '?ref=' + encodeURIComponent(u.branch), { headers: headers(tok), cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cur) {
+        /* 2026-12-04 修：先合并云端再写回。原来直接用本机内容整体覆盖 ——
+           电脑重置后本机只有刚点的那一条，一写就把历史评分全抹掉。 */
+        var remote = {};
+        try { if (cur && cur.content) remote = JSON.parse(b64decode(cur.content)) || {}; } catch (e) { remote = {}; }
+        var merged = Object.assign({}, remote, body);   // 本机优先，但不丢云端历史
         var payload = {
           message: 'update daily10k ratings', 
-          content: b64encode(JSON.stringify(body, null, 2)),
+          content: b64encode(JSON.stringify(merged, null, 2)),
           branch: u.branch,
         };
         if (cur && cur.sha) payload.sha = cur.sha;
@@ -177,9 +182,26 @@
 
     var hint = document.createElement('p');
     hint.className = 'rate-hint';
-    hint.innerHTML = '分越高，以后越优先推送这类内容；已同步到你的私有仓，换设备可恢复。';
+    hint.innerHTML = '分越高，以后越优先推送这类内容；已同步到仓库（公开，只存日期和分数），换设备填回令牌就能恢复。';
     hint.hidden = !cur;
     container.appendChild(hint);
+
+    /* 2026-12-04：进页面先拉一次云端，把换设备/重置前的评分显示出来。
+       原来只读本机 → 重置后显示「未评分」，再点一下就按本机覆盖云端。 */
+    if (token()) {
+      pull().then(function () {
+        var v = get(date);
+        if (v === cur) return;
+        cur = v;
+        box.querySelectorAll('.rate-btn').forEach(function (x) {
+          var n2 = Number(x.dataset.v);
+          x.classList.toggle('is-on', n2 <= v);
+          x.setAttribute('aria-pressed', n2 <= v ? 'true' : 'false');
+        });
+        pts.textContent = v ? v + ' / 10' : '未评分';
+        hint.hidden = !v;
+      }).catch(function () {});
+    }
   }
 
   root.D10Ratings = { get: get, set: set, all: loadAll, pull: pull, sync: sync, mount: mount };
