@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "issues": [
+    {
+      "date": "2026-12-06",
+      "title": "OpenUI：让 AI 直接生成可交互界面，而不是只吐文本",
+      "oneLiner": "OpenUI 是一个全栈、框架无关的生成式 UI 框架，围绕紧凑的流式语言 OpenUI Lang 构建，让模型输出结构化界面组件而非纯文本。",
+      "category": "生成式 UI · AI 前端 · 流式渲染",
+      "stars": 18012,
+      "repo": "thesysdev/openui",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-05",
       "title": "Orca：让 AI 代理舰队在你的 IDE 里有序航行",

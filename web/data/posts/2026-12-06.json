@@ -1,0 +1,292 @@
+{
+  "date": "2026-12-06",
+  "title": "OpenUI：让 AI 直接生成可交互界面，而不是只吐文本",
+  "oneLiner": "OpenUI 是一个全栈、框架无关的生成式 UI 框架，围绕紧凑的流式语言 OpenUI Lang 构建，让模型输出结构化界面组件而非纯文本。",
+  "category": "生成式 UI · AI 前端 · 流式渲染",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "当前，将大模型接入前端应用，最常见的做法是让模型返回 Markdown 或 JSON，再由前端解析并渲染。这种方式有两个痛点：一是模型输出的是「文本描述」，前端需要额外的解析逻辑才能把它变成真正的 UI 组件；二是 JSON 格式冗长，流式传输时 token 消耗高，交互延迟明显。"
+        },
+        {
+          "type": "p",
+          "text": "OpenUI 的核心思路是：**不把模型输出当作纯文本，而是当作一种结构化的 UI 描述语言**。开发者先定义组件库，OpenUI 会从组件库自动生成系统提示词，模型在提示词约束下输出 OpenUI Lang 格式的流，前端渲染器逐 token 解析并渐进更新界面。"
+        },
+        {
+          "type": "quote",
+          "text": "Instead of treating model output as only text, OpenUI lets you define components, generate prompt instructions from that component library, and render structured UI as the model streams."
+        },
+        {
+          "type": "p",
+          "text": "这种「组件库驱动」的模式，把 UI 的生成范围限制在开发者注册的组件内，避免了模型随意生成不可控 DOM 的风险。同时，OpenUI Lang 的 token 效率显著优于 JSON：在官方基准测试的七个场景中，OpenUI Lang 相比 Vercel JSON-Render 平均减少 52.8% 的 token，相比 Thesys C1 JSON 减少 51.7%。"
+        },
+        {
+          "type": "p",
+          "text": "对于需要实时交互的 AI 应用——如聊天助手、数据分析面板、表单生成——这意味着更快的首屏渲染和更低的模型调用成本。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：AI 聊天应用中的实时 UI 生成"
+        },
+        {
+          "type": "p",
+          "text": "这是 OpenUI 最直接的使用场景。你可以在 React 应用中接入 `@openuidev/react-lang` 和 `@openuidev/react-ui`，让模型在对话过程中流式输出图表、表格、表单等组件，而不是等待整个响应完成后再渲染。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 React 组件库定义（包含允许模型生成的组件），以及一个流式 LLM 响应。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "渐进式渲染的实时 UI，组件类型和 props 由 Zod schema 约束，模型无法越界生成。"
+        },
+        {
+          "type": "code",
+          "code": "npm install @openuidev/react-lang @openuidev/react-ui",
+          "caption": "来源：README「Common starting points」"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：LangChain / LangGraph 智能体集成"
+        },
+        {
+          "type": "p",
+          "text": "如果你的后端已经使用 LangChain 或 LangGraph 构建智能体，OpenUI 提供了 `@openuidev/langchain` 包，可以无缝将 OpenUI Lang 流通过 AG-UI 协议传输到前端。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 LangGraph 智能体，以及 OpenUI 的 agent transformer。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "流式传输的 OpenUI Lang 输出，前端可直接渲染，无需额外的 JSON 解析层。"
+        },
+        {
+          "type": "code",
+          "code": "npm install @openuidev/langchain @langchain/langgraph",
+          "caption": "来源：README「Common starting points」"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：框架无关的后端或 Edge 端提示词生成"
+        },
+        {
+          "type": "p",
+          "text": "如果你的项目不使用 React，或者需要在服务端生成提示词，`@openuidev/lang-core` 是框架无关的核心包，包含解析器、提示词生成器和运行时求值层，不依赖任何前端框架。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个组件库定义（用 Zod schema 描述组件 props）。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "可直接发送给 LLM 的系统提示词，以及用于校验输出的 JSON schema。"
+        },
+        {
+          "type": "code",
+          "code": "npm install @openuidev/lang-core",
+          "caption": "来源：README「Common starting points」"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "OpenUI 的架构可以概括为一条流水线：**组件库 → 系统提示词 → LLM → OpenUI Lang 流 → 渲染器 → 实时 UI**。核心是 OpenUI Lang，一种专为流式输出设计的紧凑语言。"
+        },
+        {
+          "type": "p",
+          "text": "与 JSON 相比，OpenUI Lang 在结构上更简洁，且支持增量解析。官方基准测试显示，在七个典型 UI 场景中，OpenUI Lang 的总 token 消耗为 4800，而 Vercel JSON-Render 为 10180，Thesys C1 JSON 为 9948。"
+        },
+        {
+          "type": "p",
+          "text": "实现上，OpenUI 采用分层设计：`@openuidev/lang-core` 提供框架无关的解析器、提示词生成和运行时求值；`@openuidev/react-lang`、`@openuidev/vue-lang`、`@openuidev/svelte-lang`、`@openuidev/angular-lang` 分别提供各框架的渲染运行时。React 生态额外提供 `@openuidev/react-headless`（无头聊天状态）和 `@openuidev/react-ui`（预构建聊天界面和组件库）。"
+        },
+        {
+          "type": "p",
+          "text": "组件库通过 Zod schema 定义组件 props 和结构，这保证了模型生成的 UI 始终在类型安全范围内。提示词生成器会从组件库自动生成系统指令，告诉模型哪些组件可用、每个组件需要哪些 props。"
+        },
+        {
+          "type": "p",
+          "text": "这种设计使得 OpenUI 能够同时服务于聊天助手、Copilot 和更广泛的交互式产品流程，而无需为每个场景重写渲染逻辑。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "官方推荐的最快上手方式是使用 CLI 创建脚手架应用："
+        },
+        {
+          "type": "code",
+          "code": "npx @openuidev/cli@latest create --name genui-chat-app",
+          "caption": "来源：README「Quick Start」"
+        },
+        {
+          "type": "p",
+          "text": "该命令会生成一个端到端可运行的示例应用，内置流式渲染、内置 UI 组件和 OpenUI Lang 支持。如果你需要手动集成，可以按需安装对应包："
+        },
+        {
+          "type": "code",
+          "code": "npm install @openuidev/react-lang @openuidev/react-ui",
+          "caption": "来源：README「Common starting points」"
+        },
+        {
+          "type": "list",
+          "items": [
+            "确保 Node.js 版本满足项目要求（官方未披露具体版本，建议使用 LTS）。",
+            "脚手架命令会创建新目录，请确认目标路径不存在同名文件夹。",
+            "如需使用 LangChain 集成，请额外安装 @langchain/langgraph。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "更完整的文档和在线 Playground 可在 openui.com 查看。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 229 个，且最新 Release（@openuidev/devtools@0.3.2）发布于 2026-12-04，最近一次代码推送为 2026-12-05。项目仍处于高频迭代期，但 229 个未处理项意味着维护者需要较长时间消化反馈。所以你要注意：如果你依赖某个具体 bugfix 或新功能，先查看 [Issues 页面](https://github.com/thesysdev/openui/issues) 确认是否已被认领，不要假设近期会合入。",
+            "README 明确提示「OpenUI has no official cryptocurrency, token, or coin. Any asset using the OpenUI name is unaffiliated with this project and is not endorsed by its maintainers.」——这是开源项目被冒名发币的典型风险信号。所以你要注意：任何以 OpenUI 名义发行的代币都与本项目无关，不要参与相关投资或集成。",
+            "项目创建于 2024-12-02，距今刚满两年，且最新 Release 仍是 0.3.x 版本号，说明核心 API 尚未达到 1.0 稳定承诺。README 中列出的包（如 @openuidev/lang-core、@openuidev/react-lang）均为独立版本号，破坏性变更可能在主版本升级时集中出现。所以你要注意：在生产环境锁定精确版本号，并订阅 [Releases 页面](https://github.com/thesysdev/openui/releases) 的变更日志。",
+            "README 中的「Token efficiency」基准使用 tiktoken（GPT-5 encoder）测量，但未说明是否覆盖所有模型。实际 token 节省幅度（宣称最高 67%）可能因模型和场景而异。所以你要注意：不要将基准数字直接用于容量规划，应在自己的模型和提示词上复测。",
+            "项目包含 @openuidev/observability-cloud 包，README 描述其为「Cloud sink that batches OpenUI events and ships them to OpenUI Gateway」，并指向「Thesys console」——这是借开源组件推广商业托管服务的信号。所以你要注意：如果使用该包，你的遥测数据会发送到 Thesys 的云服务，需评估数据合规要求；不想要此行为可只使用 lang-core 和 react-lang 等纯开源包。",
+            "README 中「Quick Start」使用 npx @openuidev/cli@latest create 命令，会从 npm 拉取最新包。若你所在网络环境对 npm 源有管控，或需要离线构建，需提前缓存依赖。所以你要注意：CI 中应锁定 @openuidev/cli 的精确版本，避免意外升级引入不兼容变更。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "在 GitHub 同类搜索中，CopilotKit 和 a2ui 均被标记为「generative-ui」相关，但需先判断它们是否真的解决同一类问题。"
+        },
+        {
+          "type": "kv",
+          "k": "CopilotKit/CopilotKit",
+          "v": "★39144，MIT，TypeScript，最近推送 2026-12-04。定位为「The Frontend Stack for Agents & Generative UI」，覆盖 React、Angular、Mobile、Slack 等，并维护 AG-UI 协议。它确实与 OpenUI 同属「生成式 UI」领域，但更偏向完整的 agent 前端栈，而 OpenUI 强调流式语言与框架无关的核心。"
+        },
+        {
+          "type": "kv",
+          "k": "a2ui-project/a2ui",
+          "v": "★19376，Apache-2.0，TypeScript，最近推送 2026-12-05。定位为「agents stream layout data, and apps render it with native components」，支持 React、Angular、Lit、Flutter、SwiftUI 和 Jetpack Compose。它同样解决「模型输出渲染为 UI」的问题，但协议与实现方式不同，且许可证为 Apache-2.0。"
+        },
+        {
+          "type": "p",
+          "text": "其余候选（tambo-ai/tambo ★11224 和 thesysdev/open-intelligent-ui ★1119）要么星数明显较低，要么是 OpenUI 的衍生示例，不作为主要替代。"
+        },
+        {
+          "type": "sub",
+          "text": "选择判据"
+        },
+        {
+          "type": "p",
+          "text": "如果你需要与 AG-UI 协议生态深度集成、且希望获得更成熟的 agent 前端组件（含移动端与 Slack），优先选 CopilotKit；如果你需要跨多端原生渲染（Flutter、SwiftUI、Jetpack Compose）且接受 Apache-2.0 许可证，选 a2ui；如果你需要框架无关的流式语言核心、且接受 MIT 许可证与较小的生态，选本项目 OpenUI。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "建议采用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "正在构建 React、Vue、Svelte 或 Angular 应用、且需要模型输出实时渲染为结构化 UI 的团队——README 明确提供四个框架的运行时包，且核心 lang-core 无框架依赖。",
+            "关注 token 成本、需要流式输出的场景——README 基准显示 OpenUI Lang 相比 Vercel JSON-Render 平均节省 52.8% token，相比 Thesys C1 JSON 节省 51.7%，在 contact-form 场景最高达 67.1%。",
+            "希望从组件库自动生成提示词、并限制模型只能渲染白名单组件的团队——README 的「Library-driven prompts」和「Controlled rendering」正是为此设计。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "暂不建议"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要生产级稳定性、且无法承受 API 破坏性变更的团队——项目仍处于 0.3.x 版本，未关闭 Issue 与 PR 达 229 个，且最近一次 Release 仅两天前，说明 API 仍在快速演变。",
+            "对数据合规有严格要求的组织——@openuidev/observability-cloud 会将事件发送到 Thesys 云服务，且 README 未明确说明数据保留策略；若你无法接受遥测外流，需自行裁剪该包。",
+            "需要与特定非 React/Vue/Svelte/Angular 框架集成的团队——README 目前只列出这四个框架的官方运行时，其他框架（如 Solid、Qwik）没有第一方支持，需自行适配 lang-core。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/thesysdev/openui)",
+            "[README](https://github.com/thesysdev/openui#readme)",
+            "[Releases 页面](https://github.com/thesysdev/openui/releases)",
+            "[Issues 页面](https://github.com/thesysdev/openui/issues)",
+            "[项目主页](https://www.openui.com)",
+            "[CopilotKit 仓库](https://github.com/CopilotKit/CopilotKit)",
+            "[a2ui 仓库](https://github.com/a2ui-project/a2ui)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-06。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "thesysdev/openui",
+    "stars": 18012,
+    "language": "TypeScript",
+    "license": "MIT",
+    "lastCommit": "2026-12-05",
+    "openIssues": 229,
+    "version": "@openuidev/devtools@0.3.2",
+    "trending": {
+      "window": "日榜",
+      "rank": 9,
+      "gained": 969,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2051,
+    "codeBlocks": 5,
+    "minutes": 8.9,
+    "asOf": "2026-12-06"
+  }
+}
