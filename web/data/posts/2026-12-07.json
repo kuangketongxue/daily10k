@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-07",
+  "title": "Strata：让大模型跑进普通电脑，一键装完就能聊",
+  "oneLiner": "Strata 是一个本地推理引擎与桌面应用，面向 Windows、Linux 和 Mac 用户，支持 Intel、AMD、Nvidia 与 Apple 芯片，一键安装后即可在消费级硬件上运行大模型。",
+  "category": "AI 推理 · 本地部署 · 跨平台",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "想在本地跑一个像样的对话模型，过去往往要面对两堵墙：一是硬件门槛，二是安装门槛。前者把显存、内存和驱动型号列成一张需要自己对照的清单；后者把编译、依赖和权重下载变成一场需要反复试错的工程。"
+        },
+        {
+          "type": "p",
+          "text": "Strata 的目标是把这两堵墙一起拆掉。它的 README 第一屏写得很直白：「**Free, open source, and yours to run.** Use Strata on your desktop or with your favorite coding tools. No account needed.」——免费、开源、归你所有，不需要账号，也不需要云服务。"
+        },
+        {
+          "type": "p",
+          "text": "它带来的改变可以从三个层面看：对普通用户，下载一个安装包、选一个模型就能开始聊天，首次启动时引擎会根据你的显卡自动下载；对开发者，它提供 OpenAI 和 Anthropic 兼容的 API，可以接进 Claude Code、Codex CLI、OpenCode 等工具；对硬件持有者，它把支持范围从 Nvidia 扩展到了 AMD、Intel 和 Apple Silicon。"
+        },
+        {
+          "type": "p",
+          "text": "项目热度印证了这种需求的普遍性。截至本次抓取，Strata 在 GitHub 上获得 53428 星、6157 次 Fork，今日新增 1171 星，位列 Trending 日榜第一。它创建于 2026 年 9 月 24 日，最新推送是 2026 年 12 月 5 日，同一天发布了 v0.2.28。"
+        },
+        {
+          "type": "p",
+          "text": "一个值得注意的细节是：README 在模型推荐上把「ISTA-DASLab」放在第一位，并明确标注「recommended」，同时把 Unsloth 等第三方量化方案列为备选。这说明项目对模型来源持开放态度，但有自己的首选路径，用户不必在众多 GGUF 变体中自行摸索。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：把日常对话和代码补全搬回本地"
+        },
+        {
+          "type": "p",
+          "text": "Strata 最直接的用法是替代云端聊天入口。桌面应用提供聊天、文件与实时预览并排的窗口，适合写代码、读文档、整理资料这类需要来回对照的工作。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 12 GiB 显存的显卡，或 16 GiB 内存的 Mac"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "Qwen4-35B-A3B 的 Strata Compact 包（11.49 GB），从 6 GiB 显存即可启动"
+        },
+        {
+          "type": "code",
+          "code": "strata launch",
+          "caption": "来源：README「Terminal app」一节"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：接进你已有的 AI 编码工具"
+        },
+        {
+          "type": "p",
+          "text": "Strata 通过 OpenAI 与 Anthropic 兼容 API 对外提供服务，因此能挂到 Claude Code、Codex CLI、OpenCode、oh-my-pi、pi.dev、Hermes Agent、OpenClaw 等工具后面。它不要求你更换工作流，只需要把 API 地址指到本地。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一条 `strata connect` 命令"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "针对你所用工具的接入说明，包括环境变量与端点配置"
+        },
+        {
+          "type": "code",
+          "code": "strata connect",
+          "caption": "来源：README「Tools」一节"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：按内存和显存精确选模型"
+        },
+        {
+          "type": "p",
+          "text": "不同模型的量化包按硬件档位分好了。比如 Tencent Hy4-Flash 的 SQ-64 包面向 64 GiB 内存加 8/12/16 GiB 显卡，SQ-96 面向 96 GiB 内存加 8/12 GiB 显卡；Inkling 2 Mini 的 SQ-20 面向 24 GiB 显卡，SQ-15 面向 16 GiB，SQ-10 面向 12 GiB，而 4 GiB 显卡即可启动。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "你的内存和显卡容量"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一份按档位匹配的模型清单，以及对应包的大小"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Strata 的架构可以拆成三层：最上层是桌面应用与终端命令，中间是推理引擎，底层是硬件抽象。桌面应用负责模型选择、聊天界面与实时预览；终端命令 `strata launch` 走同一条引擎路径；引擎在首次启动时根据检测到的显卡下载对应后端。"
+        },
+        {
+          "type": "p",
+          "text": "硬件支持矩阵在 README 中单独成节，按厂商和代际列出：NVIDIA RTX 20/30/40/50 系列、AMD Radeon RX 7700/7800/7900 与 RX 9060/9070、Intel Arc（Linux）、Apple Silicon M1 及更新、AMD Ryzen AI Max（Strix Halo），以及 NVIDIA DGX Spark（Linux）。RX 6800/6900 被标为「experimental」，说明项目对旧硬件的策略是「能用但谨慎」。"
+        },
+        {
+          "type": "p",
+          "text": "模型层的关键设计是「Pack」概念。每个 Pack 是一个预量化、预配置的权重包，把模型、量化格式、上下文长度和硬件要求绑定在一起。用户不需要理解 Q4_K_M 与 IQ3_XS 的区别，只需要知道「我的显卡是 12 GiB，所以选 Compact」。"
+        },
+        {
+          "type": "p",
+          "text": "这种设计在 README 的模型表格中体现得很清楚。Qwen4-35B-A3B 提供 Compact（11.49 GB）、Balanced（22.64 GB）、Ultra（28.08 GB）三档，分别对应 12、24、32 GiB 显卡；Tencent Hy4-Flash 的 SQ 系列则按内存而非显存命名。模型来源不限于一家，ISTA-DASLab、Unsloth、Gyro、Ornith AI 都出现在清单里，但每个包都标注了推荐优先级。"
+        },
+        {
+          "type": "p",
+          "text": "与同类项目相比，Strata 的差异点不在模型格式——它同样使用 GGUF 系量化——而在分发方式。Luce-Org/lucebox（★3047，Apache-2.0，C++，最近推送 2026-12-06）也面向异构硬件与消费级 GPU，但 Strata 把安装、选型、接入工具这三步做成了开箱即用的流程，而不是留给用户自行拼装。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "桌面端是最短路径：从 Releases 页面下载对应系统的安装包，安装后选择模型即可开始对话。安装包文件名体现了版本与平台：`Strata-0.2.28-windows-x64-setup.exe`、`Strata-0.2.28-linux-x86_64.AppImage`、`Strata-0.2.28-macos-arm64.dmg`。"
+        },
+        {
+          "type": "code",
+          "code": "curl -fsSL --connect-timeout 15 --max-time 120 https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o install.sh && sh install.sh",
+          "caption": "来源：README「Install commands」——Linux / Mac"
+        },
+        {
+          "type": "code",
+          "code": "irm -TimeoutSec 120 https://github.com/Niko1221/Strata/releases/latest/download/install.ps1 | iex",
+          "caption": "来源：README「Install commands」——Windows PowerShell"
+        },
+        {
+          "type": "p",
+          "text": "安装完成后，终端里运行 `strata launch`，按提示下载并启动一个模型。如果想接外部工具，运行 `strata connect` 查看针对该工具的设置说明。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Windows 用户安装后需要打开一个新终端，否则 `strata` 命令可能不在 PATH 中。",
+            "首次启动时应用会下载与你的显卡匹配的引擎，耗时取决于网络与硬件。",
+            "如果安装或运行遇到问题，先看 Troubleshooting 指南，再考虑提交 issue。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭的 Issue 与 PR 高达 2360 个**。对于一个创建仅两个多月（2026-09-24）的项目，这个数字意味着维护者处理反馈的速度远低于反馈涌入的速度。所以你要注意：提交 bug 前先搜索是否已有相同报告，并做好「问题可能长期无人处理」的心理准备。",
+            "**最新 Release 为 v0.2.28（2026-12-05），距创建不足三个月**。版本号仍为 0.x，且 README 中多处标注「experimental」（如 RX 6800/6900 支持）。所以你要注意：升级前务必阅读 Release Notes，因为 0.x 阶段随时可能出现破坏性变更。",
+            "**最近推送为 2026-12-05，与最新 Release 同日**。开发活动频繁，但这也意味着代码库变动剧烈。所以你要注意：不要锁定在某个旧版本上长期不更新，否则可能错过关键修复，但也别在未经测试的版本上直接跑生产负载。",
+            "**README 明确列出硬件兼容矩阵，但部分条目标注「experimental」**。例如 AMD Radeon RX 6800/6900 仅标记为实验性支持。所以你要注意：如果你的显卡属于实验性列表，先查阅对应指南，并预期性能与稳定性可能不如官方推荐硬件。",
+            "**项目通过 GitHub Sponsors 和 Buy Me a Coffee 接受捐赠**。README 中「Sponsors of Strata」板块展示了企业赞助商 logo。这是开源项目常见的资金模式，但你要注意：项目路线图可能受赞助商影响，若你所在组织对供应链有严格合规要求，需评估这一因素。",
+            "**README 未提供安全审计报告、未提及漏洞披露流程**。对于本地运行大模型并可能处理敏感数据的工具，安全审查信息缺失本身就是一个风险信号。所以你要注意：不要将 Strata 暴露到公网，并定期检查项目安全公告。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类候选评估"
+        },
+        {
+          "type": "kv",
+          "k": "Luce-Org/lucebox",
+          "v": "仓库：https://github.com/Luce-Org/lucebox ｜ 星数：3047 ｜ 许可证：Apache-2.0 ｜ 最近推送：2026-12-06 ｜ 适用场景：同样面向消费级硬件的异构推理引擎，支持 Intel/AMD/NVIDIA/Apple 硬件，与 Strata 的核心定位高度重合。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：如果你的首要诉求是「一键安装、开箱即用、官方提供预打包模型」，Strata 是更成熟的选择（53k 星 vs 3k 星，且提供桌面应用与终端两种形态）；如果你更看重宽松的 Apache-2.0 许可证、希望自行集成到自己的产品中，且能接受更小的社区规模，lucebox 值得评估。若你需要的是训练或微调框架，而非本地推理引擎，则两者都不是你的替代方案。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**拥有 12 GiB 以上显存（或 16 GiB 以上 Mac）的个人开发者**：README 明确给出 Qwen4-35B-A3B 的 Strata Compact 包（11.49 GB）适配 12 GiB 显卡，且「Every pack starts on a 6 GiB graphics card or a Mac with 16 GiB」。",
+            "**需要本地运行大模型且不愿配置复杂环境的用户**：安装流程为「下载安装包 → 选择模型 → 开始对话」，首次启动自动下载对应引擎，无需手动配置 CUDA/HIP 环境。",
+            "**希望将本地模型接入现有 AI 工具链的开发者**：README 列出 Claude Code、Codex CLI、OpenCode 等工具，并通过 `strata connect` 提供 OpenAI/Anthropic 兼容 API 的接入指引。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**需要长期稳定 API 契约的团队**：项目仍处 0.x 阶段，2360 个未关闭 Issue 表明接口可能频繁变动，不适合作为生产环境中的关键依赖。",
+            "**拥有非官方支持硬件的用户**：如 AMD RX 6800/6900（README 标注 experimental），或 README 硬件列表中未出现的 GPU 型号，可能遇到性能或兼容性问题。",
+            "**对供应链合规有严格要求的企业**：项目接受商业赞助，且未提供安全审计报告；若组织要求开源组件经过完整安全评估，需先完成内部审查。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/Niko1221/Strata)",
+            "[README](https://github.com/Niko1221/Strata)",
+            "[Releases 页面](https://github.com/Niko1221/Strata/releases)",
+            "[Issues 页面](https://github.com/Niko1221/Strata/issues)",
+            "[lucebox 仓库](https://github.com/Luce-Org/lucebox)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-07。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "Niko1221/Strata",
+    "stars": 53428,
+    "language": "C++",
+    "license": "MIT",
+    "lastCommit": "2026-12-05",
+    "openIssues": 2360,
+    "version": "v0.2.28",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1171,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2098,
+    "codeBlocks": 4,
+    "minutes": 8.2,
+    "asOf": "2026-12-07"
+  }
+}

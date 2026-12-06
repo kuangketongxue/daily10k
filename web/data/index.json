@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "issues": [
+    {
+      "date": "2026-12-07",
+      "title": "Strata：让大模型跑进普通电脑，一键装完就能聊",
+      "oneLiner": "Strata 是一个本地推理引擎与桌面应用，面向 Windows、Linux 和 Mac 用户，支持 Intel、AMD、Nvidia 与 Apple 芯片，一键安装后即可在消费级硬件上运行大模型。",
+      "category": "AI 推理 · 本地部署 · 跨平台",
+      "stars": 53428,
+      "repo": "Niko1221/Strata",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-06",
       "title": "OpenUI：让 AI 直接生成可交互界面，而不是只吐文本",
