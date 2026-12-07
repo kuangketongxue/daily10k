@@ -123,10 +123,22 @@
       });
   }
 
+  /* 2026-12-07：同步状态广播 —— 让界面能显示「真的同步了没有」。
+     原来无令牌时静默返回 false，界面文字却写死「已同步到仓库」，等于假报。 */
+  function emitState(phase, message) {
+    try {
+      document.dispatchEvent(new CustomEvent('ratings:state', { detail: { phase: phase, message: message || '' } }));
+    } catch (e) { /* 无 document 环境降级 */ }
+  }
+
   function sync() {
     if (syncing) return syncing;
-    if (!token()) return Promise.resolve(false);
-    syncing = push().catch(function () { return false; }).then(function (x) { syncing = null; return x; });
+    if (!token()) { emitState('no-token', '未配置同步令牌：分数只在本机，配好后自动同步'); return Promise.resolve(false); }
+    emitState('syncing', '正在同步…');
+    syncing = push().then(
+      function () { syncing = null; emitState('synced', '已同步到仓库'); return true; },
+      function (e) { syncing = null; emitState('error', '同步失败：' + (e && e.message ? e.message : '未知错误')); return false; }
+    );
     return syncing;
   }
 
@@ -182,9 +194,26 @@
 
     var hint = document.createElement('p');
     hint.className = 'rate-hint';
-    hint.innerHTML = '分越高，以后越优先推送这类内容；已同步到仓库（公开，只存日期和分数），换设备填回令牌就能恢复。';
+    /* 2026-12-07：文案按真实令牌状态给，不再写死「已同步」。
+       有令牌：改分后 0.6 秒自动推送（set→emitSync→sync），同步结果由 ratings:state 回报。
+       无令牌：只存本机，明确引导去配令牌。 */
+    function hintText() {
+      if (!token()) return '分数已存本机。<a href="favorites.html">配一次同步令牌</a>后，以后每次打分都会自动同步到仓库（只存日期和分数）。';
+      return '分越高，以后越优先推送这类内容；有令牌时打分后自动同步（只存日期和分数）。';
+    }
+    hint.innerHTML = hintText();
     hint.hidden = !cur;
     container.appendChild(hint);
+
+    /* 同步状态实时回显：正在同步 / 已同步 / 失败 / 无令牌 */
+    document.addEventListener('ratings:state', function (ev) {
+      if (!container.isConnected) return;
+      var d = ev && ev.detail;
+      if (!d) return;
+      if (d.phase === 'synced') { hint.innerHTML = '✓ 已同步到仓库'; hint.hidden = false; }
+      else if (d.phase === 'syncing') { hint.innerHTML = '正在同步…'; hint.hidden = false; }
+      else if (d.phase === 'error') { hint.innerHTML = '⚠ ' + (d.message || '同步失败') + '（分数仍存在本机，联网后可再同步）'; hint.hidden = false; }
+    });
 
     /* 2026-12-04：进页面先拉一次云端，把换设备/重置前的评分显示出来。
        原来只读本机 → 重置后显示「未评分」，再点一下就按本机覆盖云端。 */

@@ -1368,6 +1368,19 @@ blockquote p:last-child { margin-bottom: 0; }
   letter-spacing: .02em;
 }
 
+/* 分类标签：与 lenses 同款但更淡，避免和主题标签抢视线 */
+.arc-cat {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  opacity: .8;
+}
+
 .arc-go {
   display: inline-flex;
   align-items: center;

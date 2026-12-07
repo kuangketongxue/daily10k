@@ -66,6 +66,15 @@ function starsText(stars) {
   return Number.isFinite(n) && n > 0 ? '★ ' + n.toLocaleString('zh-CN') : '';
 }
 
+/* 2026-12-07：补上漏定义的 categoryTags —— 归档页曾因它 ReferenceError 整页崩。
+   category 形如「AI 推理 · 本地部署 · 跨平台」，用「 · 」拆成多个标签。 */
+function categoryTags(category) {
+  const s = String(category == null ? '' : category).trim();
+  if (!s) return '';
+  return s.split(/\s*·\s*/).filter(Boolean)
+    .map(t => `<span class="arc-cat">${esc(t)}</span>`).join('');
+}
+
 /* ---------- 渲染 ---------- */
 
 function arcItemHtml(it) {
