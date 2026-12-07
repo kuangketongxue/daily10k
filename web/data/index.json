@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "issues": [
+    {
+      "date": "2026-12-08",
+      "title": "Magnitude：让大模型跑在普通电脑上的推理引擎",
+      "oneLiner": "Magnitude 是一个开源推理引擎，将模型分散到 GPU、内存和 SSD 上，让日常 Mac 和 PC 也能运行大型 AI 模型。",
+      "category": "AI 推理 · 开源 · 本地部署",
+      "stars": 11482,
+      "repo": "magnitudedev/magnitude",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-07",
       "title": "Strata：让大模型跑进普通电脑，一键装完就能聊",
