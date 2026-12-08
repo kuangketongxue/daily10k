@@ -1,6 +1,18 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "issues": [
+    {
+      "date": "2026-12-09",
+      "title": "unsloth：让本地大模型训练与推理，装进一个桌面应用",
+      "oneLiner": "Unsloth 是首个将 LLM 与扩散模型的运行、训练和部署整合为本地桌面应用的工具，面向需要隐私、低成本微调与私有化部署的开发者与研究者。",
+      "category": "AI 基础设施 · 模型微调 · 本地推理",
+      "stars": 82443,
+      "repo": "unslothai/unsloth",
+      "lenses": [
+        "高考/考研",
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-08",
       "title": "Magnitude：让大模型跑在普通电脑上的推理引擎",
