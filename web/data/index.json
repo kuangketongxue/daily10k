@@ -1,6 +1,18 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "issues": [
+    {
+      "date": "2026-12-10",
+      "title": "Hindsight：让 AI 学会「记住该记住的」，而不是记住一切",
+      "oneLiner": "Hindsight 是一个面向 AI 智能体的记忆系统，让智能体从对话历史中学习并积累知识，而非仅仅存储和检索对话记录。",
+      "category": "AI 智能体 · 长期记忆 · 检索增强生成",
+      "stars": 68238,
+      "repo": "hindsightai/hindsight",
+      "lenses": [
+        "高考/考研",
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-09",
       "title": "unsloth：让本地大模型训练与推理，装进一个桌面应用",
