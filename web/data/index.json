@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "issues": [
+    {
+      "date": "2026-12-11",
+      "title": "LangBot：把大模型接进 IM 的生产级底座，一套代码管十三个平台",
+      "oneLiner": "LangBot 是开源的生产级智能机器人开发平台，用一套 Python 代码把大模型接入 Discord、Slack、微信等十多个 IM 平台，内置工作流、知识库与插件系统。",
+      "category": "AI Agent · IM Bot · 工作流编排 · 开源平台",
+      "stars": 21400,
+      "repo": "langbot-app/LangBot",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-10",
       "title": "Hindsight：让 AI 学会「记住该记住的」，而不是记住一切",
