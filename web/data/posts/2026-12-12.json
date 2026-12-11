@@ -1,0 +1,262 @@
+{
+  "date": "2026-12-12",
+  "title": "worldmonitor：把全球态势装进一个仪表盘，AI 也能直接查",
+  "oneLiner": "开源实时全球情报仪表盘，聚合新闻、地缘政治、航运咽喉、市场与国家风险，提供 REST API 与 MCP 服务器，供开发者和 AI 智能体调用。",
+  "category": "开源 · 情报仪表盘 · MCP 服务器 · 地缘政治",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "当冲突、制裁、航运中断或市场异动同时发生时，信息散落在新闻网站、政府公告、交易所行情和航运追踪器里。分析师需要手动切换十几个标签页，才能拼出完整图景。World Monitor 把这个过程压缩到一个界面里。"
+        },
+        {
+          "type": "p",
+          "text": "项目定位很明确：**「Real-time global intelligence dashboard」**——AI 驱动的新闻聚合、地缘政治监控与基础设施追踪，统一呈现在一个态势感知界面中。"
+        },
+        {
+          "type": "quote",
+          "text": "Real-time global intelligence dashboard — AI-powered news aggregation, geopolitical monitoring, and infrastructure tracking in a unified situational awareness interface."
+        },
+        {
+          "type": "p",
+          "text": "它不只是一块大屏。对开发者与 AI 智能体而言，真正的价值在于**程序化访问**：同一个数据源同时暴露 REST API、MCP 服务器与 CLI。这意味着你可以在自己的分析流水线里直接查询「某国当前不稳定指数」「某航运咽喉通行状态」，而不是解析网页。"
+        },
+        {
+          "type": "p",
+          "text": "项目在 GitHub 上已获 92796 星、14559 次 Fork，今日新增 673 星，登上 Trending 日榜第 4。热度背后是需求的真实存在：地缘风险已经进入普通人的决策范围，而工具链却长期缺位。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "给 AI 智能体装上「全球态势感知」能力"
+        },
+        {
+          "type": "p",
+          "text": "World Monitor 提供 MCP 服务器，地址为 `https://worldmonitor.app/mcp`，走 Streamable HTTP 协议。智能体可以通过 `tools/list` 发现能力，通过 `tools/call` 执行查询，认证用 `X-WorldMonitor-Key` 头或 OAuth。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 MCP 客户端（如 Claude Code、Cursor 等）与 API Key"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "实时新闻简报、国家不稳定指数（CII）、冲突事件、军事飞行、航运咽喉状态、市场行情等结构化数据"
+        },
+        {
+          "type": "p",
+          "text": "对 AI 应用开发者来说，这相当于给模型装了一个「世界实时状态」的只读工具。模型不再需要靠记忆或过时快照回答地缘问题。"
+        },
+        {
+          "type": "sub",
+          "text": "在终端里跑一个实时态势仪表盘"
+        },
+        {
+          "type": "p",
+          "text": "不需要浏览器，也不需要 API Key。终端仪表盘直接运行同样的实时数据：世界地图、新闻、市场、冲突、军事飞行、网络、气候、预测市场与实时电视，支持鼠标操作与主题切换。"
+        },
+        {
+          "type": "code",
+          "code": "npx worldmonitor",
+          "caption": "来源：README「Ways to Use It」表格"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一条 npx 命令"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "终端里的实时全球态势，含地图与新闻流"
+        },
+        {
+          "type": "sub",
+          "text": "用 SDK 把数据接进自己的分析流水线"
+        },
+        {
+          "type": "p",
+          "text": "官方提供 Python、npm、Ruby、Go、Cargo 五种 SDK，覆盖主流语言。你可以把世界状态作为特征喂给量化模型、风险引擎或告警系统。"
+        },
+        {
+          "type": "code",
+          "code": "pip install worldmonitor-sdk\nnpm install worldmonitor\ngem install worldmonitor\ngo get github.com/koala73/worldmonitor/sdk/go\ncargo add worldmonitor",
+          "caption": "来源：README「Ways to Use It」表格"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "World Monitor 是单体仓库，但按「表面」划分交付物：Web 应用、桌面应用（Tauri 2）、终端仪表盘、CLI、SDK 与 MCP 服务器，全部从同一份代码构建。"
+        },
+        {
+          "type": "p",
+          "text": "前端是 Vanilla TypeScript + Vite，地图引擎是双轨制：`globe.gl` + Three.js 渲染 3D 地球，`deck.gl` + MapLibre GL 渲染 WebGL 平面地图，两者共享同一个地图图层目录。这意味着你写一次图层定义，两种视图都能用。"
+        },
+        {
+          "type": "p",
+          "text": "AI 层支持本地运行：通过 Ollama 跑模型，不需要任何 API Key。浏览器端还集成了 Transformers.js，可以在客户端做轻量推理。对隐私敏感或离线环境，这是关键设计。"
+        },
+        {
+          "type": "p",
+          "text": "数据层用 Protocol Buffers 定义 API 契约，配合 sebuf HTTP 注解生成类型安全的接口。缓存是三层结构：Redis（Upstash）、CDN 与 Service Worker，支撑高频轮询下的响应速度。部署上，Web 走 Vercel Edge Functions，桌面端由 Tauri 2 承载，另有 Railway relay 做中继。"
+        },
+        {
+          "type": "p",
+          "text": "核心指标之一是**国家不稳定指数（CII）**，当前为 v14，覆盖 31 个 Tier-1 国家，实时给出分数、分档与约 24 小时的变化幅度。它把军事、经济、灾害与升级信号做交叉关联，输出一个可比较的数值。"
+        },
+        {
+          "type": "p",
+          "text": "项目还维护六个站点变体（world、tech、finance、commodity、happy、energy），共享代码库但各有面板清单。桌面端只有一个二进制，安装后可在应用内切换变体，无需分别下载。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "最快的路径是官方一键安装脚本，自托管完整栈（仪表盘、Redis、AIS relay、预置公开数据）。"
+        },
+        {
+          "type": "code",
+          "code": "curl -fsSL https://www.worldmonitor.app/install.sh | bash",
+          "caption": "来源：README「Quick Start」"
+        },
+        {
+          "type": "p",
+          "text": "脚本会克隆到 `./worldmonitor`（或复用已有 checkout）、生成所需密钥、启动栈并填充数据。然后打开 `localhost:3000` 即可。API Key 是可选的。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "本地开发需要 Node.js 24（`.nvmrc` 固定版本）；Debian 12 与 Raspberry Pi OS 自带的 Node 18 会导致 `npm install` 报 `Invalid comparator: file:vendor/braces`，请先用 nvm 安装 Node 24。",
+            "功能特定的数据源可能需要凭据，完整列表见 `.env.example`。",
+            "生产部署选项（Vercel、Docker、静态托管）见自托管指南。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "如果你只需要终端仪表盘，`npx worldmonitor` 即可，无需 API Key。若想接入 AI 智能体，MCP 服务器地址是 `https://worldmonitor.app/mcp`，认证用 `X-WorldMonitor-Key` 头或 OAuth。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭 Issue 与 PR 共 352 个，相对 92,796 星而言不算高，但绝对数不小。最近一次推送是 2026-12-11，说明维护仍在进行。你要注意：上游修复速度可能跟不上你的部署节奏，建议在 CI 中固定版本号，并定期检查 issue 看是否有影响你的未关闭缺陷。",
+            "项目创建于 2026-01-08，至今不到一年，已发布 v2.11.11（2026-12-07）。版本号跳得快，README 也明确说桌面端「没有按变体单独下载」，全部从一个代码库构建。你要注意：升级前先看 [Releases 页面](https://github.com/koala73/worldmonitor/releases) 的变更说明，确认没有破坏性变更再更新。",
+            "README 要求本地开发用 Node.js 24（`.nvmrc` 固定），并明确警告 Debian 12 和 Raspberry Pi OS 自带的 Node.js 18 会导致 `npm install` 报错 `Invalid comparator: file:vendor/braces`。你要注意：生产环境必须自行安装 Node.js 24，不能依赖系统包。",
+            "README 提到「特定数据源可能需要凭据」，`.env.example` 列出了完整清单，但未在 README 中公开这些凭据的获取方式。你要注意：若你依赖某个数据源，需自行确认能否拿到 key，否则相关面板会显示空数据。",
+            "项目采用 AGPL-3.0 许可证。你要注意：如果你修改代码并对外提供网络服务，必须公开修改后的源码；这对内部使用影响较小，但 SaaS 产品需谨慎。",
+            "README 明确要求：World Monitor 的名称和 wordmark 只用于官方站点 [www.worldmonitor.app](https://www.worldmonitor.app)，fork 不得冒充官方站点。你要注意：自建部署时不要使用官方域名或 logo，以免引起混淆。",
+            "项目主页、文档、下载链接全部指向 [worldmonitor.app](https://www.worldmonitor.app) 及其子域，未发现明显的商业推广或付费墙。你要注意：这属于开源项目自建基础设施，不是「借开源推广商业产品」的模式，但依赖官方域名意味着如果官方停服，自托管仍可运行，而依赖官方 API 的部分会受影响。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "World Monitor 的核心是「实时全球情报仪表盘 + REST API + MCP 服务器」，聚焦地缘政治、冲突、航运咽喉、市场与国家风险。按 GitHub 同类搜索，候选项目里 netdata、coroot、Pulse 都是基础设施可观测性工具，next-ai-draw-io 是 AI 绘图工具，均不解决同一类问题。因此按 GitHub 同类搜索暂未找到成熟的同类项目。"
+        },
+        {
+          "type": "p",
+          "text": "如果你需要的是「全球事件 + 市场 + 风险」的聚合仪表盘，World Monitor 是当前唯一满足的成熟开源项目；如果你需要的是基础设施监控，请改用 netdata 或 Pulse。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要实时追踪地缘政治、冲突、航运与市场动态的分析师或新闻团队：项目提供 3D 地球仪与 WebGL 平面地图双引擎，并内置国家不稳定指数（CII v14，覆盖 31 个 Tier-1 国家）。",
+            "希望把全球情报接入 AI Agent 的开发者：项目提供 MCP 服务器（`https://worldmonitor.app/mcp`）和 REST API（`https://api.worldmonitor.app`），支持 `X-WorldMonitor-Key` 头或 OAuth 认证，且有官方 CLI 与多语言 SDK。",
+            "需要自托管且不想依赖第三方 API key 的用户：README 明确「本地 AI，用 Ollama 运行，无需 API key」，且一键安装脚本 `curl -fsSL https://www.worldmonitor.app/install.sh | bash` 可启动完整 Docker 栈。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要长期稳定 API 且不能接受频繁升级的团队：项目创建不足一年，已发布到 v2.11.11，版本迭代快，且未关闭 Issue/PR 有 352 个，需自行承担升级风险。",
+            "生产环境无法安装 Node.js 24 的团队：README 明确 Debian 12 与 Raspberry Pi OS 自带的 Node.js 18 会导致安装失败，若不能通过 nvm 或手动安装 Node.js 24，项目无法本地开发。",
+            "对许可证有严格限制的商业闭源产品：AGPL-3.0 要求修改后对外提供网络服务时必须公开源码，若无法满足则不宜采用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/koala73/worldmonitor)",
+            "[README](https://github.com/koala73/worldmonitor#readme)",
+            "[Releases 页面](https://github.com/koala73/worldmonitor/releases)",
+            "[Issues 页面](https://github.com/koala73/worldmonitor/issues)",
+            "[项目主页](https://www.worldmonitor.app)",
+            "[OpenAPI 规范](https://worldmonitor.app/openapi.yaml)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-12。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "koala73/worldmonitor",
+    "stars": 92796,
+    "language": "TypeScript",
+    "license": "AGPL-3.0",
+    "lastCommit": "2026-12-11",
+    "openIssues": 352,
+    "version": "v2.11.11",
+    "trending": {
+      "window": "日榜",
+      "rank": 4,
+      "gained": 673,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 1977,
+    "codeBlocks": 3,
+    "minutes": 7.2,
+    "asOf": "2026-12-12"
+  }
+}

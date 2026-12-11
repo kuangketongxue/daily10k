@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "issues": [
+    {
+      "date": "2026-12-12",
+      "title": "worldmonitor：把全球态势装进一个仪表盘，AI 也能直接查",
+      "oneLiner": "开源实时全球情报仪表盘，聚合新闻、地缘政治、航运咽喉、市场与国家风险，提供 REST API 与 MCP 服务器，供开发者和 AI 智能体调用。",
+      "category": "开源 · 情报仪表盘 · MCP 服务器 · 地缘政治",
+      "stars": 92796,
+      "repo": "koala73/worldmonitor",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-11",
       "title": "LangBot：把大模型接进 IM 的生产级底座，一套代码管十三个平台",
