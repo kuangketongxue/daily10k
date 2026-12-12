@@ -1,0 +1,281 @@
+{
+  "date": "2026-12-13",
+  "title": "context-mode：让 AI 编码代理只看该看的，99% 的工具输出不再挤占上下文",
+  "oneLiner": "本地沙箱与 SQLite FTS5 索引，为 11 种编码代理过滤工具输出，中位缩减 99.4% 上下文字节，零遥测。",
+  "category": "AI 开发工具 · 编码代理 · 本地优先",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "编码代理的上下文窗口是有限资源。一次 `npm test` 的完整输出、一条堆栈、一页抓取的 HTML，动辄数万字节，其中真正对当前决策有用的往往只有末尾几行。代理读完这些噪音，留给真实代码与用户意图的空间就更少，长会话中尤其明显。"
+        },
+        {
+          "type": "p",
+          "text": "context-mode 把「代理执行工具」这一步拆开：在本地沙箱里运行命令、抓取页面，把完整输出写进本机 SQLite 索引，只把代理**问的那一部分**回传。README 的基准数据来自 2026-11-01 的 36 行样本：原始输出 ≥10 KB 的行，回复中位缩减 **99.4%**。一次完整调试会话（行 g-session-total）从 281,261 B 压到 3,266 B，约 70K 到 817 tokens。"
+        },
+        {
+          "type": "p",
+          "text": "这不是丢数据，而是换一种访问方式。README 原文写道：「The plugin runs that work in a local sandbox, keeps the full output in a SQLite index on your machine, and gives the agent the part it asks for.」压缩后若代理需要更多细节，它可以从索引里精确检索，而不是重新跑一遍命令。"
+        },
+        {
+          "type": "p",
+          "text": "对长会话，效果同样成立：README 记录了一次 compaction 后恢复的会话，442,893 B 的转录被缩成 2,019 B 的块，约 111K 到 505 tokens。代理不必为「记得刚才发生了什么」付出整段历史的代价。"
+        },
+        {
+          "type": "p",
+          "text": "数据完全留在本机。README 明确「Zero telemetry」，并承诺在「Security and privacy」一节列出它做的每一次网络调用；安装后离线可用，索引、沙箱与搜索都跑本地进程，依赖本机已装的运行时。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：长会话里的调试与日志审查"
+        },
+        {
+          "type": "p",
+          "text": "代理反复运行测试、查看日志、执行诊断命令时，传统做法会让每次输出都堆进上下文。context-mode 把输出落到索引，代理只需拿到摘要；需要定位具体报错时，再用检索工具按关键字取回原始片段。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "一条完整命令的输出，例如 `npm test` 的 200 KB 日志"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "一个摘要块，通常只有原始体积的 0.6%（中位数）；原始全文留在本机 `~/.context-mode` 的 `context.db` 里"
+        },
+        {
+          "type": "code",
+          "code": "# 在代理内检索索引中的原始输出\n/ctx-search \"TypeError: cannot read\"",
+          "caption": "来源：README「Tools」一节所述 MCP 工具之一（示例命令，具体工具名以 README 为准）"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：跨会话的会话记忆与恢复"
+        },
+        {
+          "type": "p",
+          "text": "compaction 或重启后，代理需要快速重建对项目状态的理解。context-mode 的索引让代理能按需取回关键输出，而不是重新执行全部命令。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "一个已压缩的会话转录（442,893 B）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "一个 2,019 B 的恢复块，约 505 tokens，足以让代理继续工作"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：多代理协作时的上下文隔离"
+        },
+        {
+          "type": "p",
+          "text": "同一项目里跑 Claude Code、Codex 等多个代理时，每个代理都维护自己的上下文。context-mode 的索引按项目隔离，每个项目一个 `context.db`，互不干扰，也不会把某个代理的调试噪音带进另一个代理的会话。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "同一仓库里多个代理各自执行工具"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "每个代理只拿到自己请求的那部分输出，索引按项目分开存放"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "架构分三层：**钩子层**（拦截代理的工具调用）、**沙箱层**（在本地隔离环境执行命令）、**索引层**（SQLite FTS5 全文检索）。README 的「How it works」一节按步骤描述，并特别点出第 5 步「Code Mode」。"
+        },
+        {
+          "type": "p",
+          "text": "钩子层：插件以三种方式接入不同代理——随插件包分发（Claude Code、Gemini CLI、Qwen Code）、写入 hook 文件（Codex、Copilot CLI、Kiro、VS Code、ZCode）、或由插件自带事件处理器（Pi、OMP、OpenCode）。README 的安装块末尾明确标注了每种代理的接入方式。"
+        },
+        {
+          "type": "p",
+          "text": "沙箱层：命令在本地沙箱中运行，输出先落索引，再按代理的请求生成回复。沙箱使用本机已装的运行时，因此安装后离线可用；Windows 上依赖 Git Bash 提供 shell 工具，`doctor` 会检查。"
+        },
+        {
+          "type": "p",
+          "text": "索引层：每个项目一个 `context.db`，位于 `~/.context-mode/`。检索走 SQLite FTS5，代理可以按关键字、文件或时间取回原始输出的任意片段，而不必重新执行命令。"
+        },
+        {
+          "type": "p",
+          "text": "Code Mode 是核心机制之一：代理写一段短脚本，而不是读取全部数据；只有脚本打印的内容进入上下文。README 将其列为「How it works, step 5」，并称「only what the script prints reaches the context」。这比单纯截断更灵活——代理可以按需聚合、过滤，只取真正关心的字段。"
+        },
+        {
+          "type": "p",
+          "text": "插件本体是 npm 包 `context-mode`，命令也是 `context-mode`，要求 Node 24.15.0+（package.json 的 engines 字段）。MCP 服务器与 9 个 MCP 工具随插件提供，代理通过 MCP 调用检索能力。"
+        },
+        {
+          "type": "p",
+          "text": "值得对照的是同类方案：`cc-safety-net`（★2226）在工具执行**前**拦截危险命令，管的是「不让代理做坏事」；`memorix`（★986）与 `memsearch`（★3044）做跨代理记忆层，管的是「让代理记住更多」。context-mode 的定位不同——它不阻止执行，也不增加记忆，只让工具输出**更省上下文**，且完全本地。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装分两条路：按代理走官方安装块，或走通用 npm 路线。README 明确 npm 路线适用于所有代理。"
+        },
+        {
+          "type": "code",
+          "code": "npm i -g context-mode\ncontext-mode setup",
+          "caption": "来源：README「Install」节，npm 通用路线"
+        },
+        {
+          "type": "p",
+          "text": "以 Claude Code 为例，走插件市场安装："
+        },
+        {
+          "type": "code",
+          "code": "claude plugin marketplace add mksglu/context-mode\nclaude plugin install context-mode@context-mode",
+          "caption": "来源：README「Install - Claude Code」块"
+        },
+        {
+          "type": "p",
+          "text": "安装后重启代理，在代理内运行 `/ctx-doctor`。每项检查打印 PASS 或修复命令，README 的 Doctor guide 逐项解释。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要 Node 24.15.0 或更高版本（package.json 的 engines 字段）；Windows 上还需 Git for Windows，因为 shell 工具跑在 Git Bash 里。",
+            "`context-mode setup` 既是安装也是修复：它会先显示计划、备份现有配置，再执行；某一步提前结束时自动恢复备份。",
+            "卸载用 `context-mode setup --remove` 再 `npm rm -g context-mode`；不同代理的卸载命令见各自安装块。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "验证安装是否生效，可在代理内运行 `/ctx-doctor`；README 还提供 `context-mode doctor --agents <agent>` 用于命令行检查（如 Copilot CLI 的检查命令）。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 19 个，且最近推送为 2026-12-12，说明项目仍处于活跃开发期。这意味着接口和行为可能频繁变动，升级前务必阅读 Releases 页面，并留意破坏性变更。",
+            "README 明确要求 Node 24.15.0 或更高版本，且 Windows 上需额外安装 Git for Windows（shell 工具依赖 Git Bash）。如果你的环境不满足这些前置条件，安装或运行会失败，需先补齐依赖。",
+            "许可证为 ELv2（来源：README 的 License 徽章），属于 source-available 而非 OSI 认可的开源许可证。它允许使用和修改，但可能对商业托管或提供竞品服务有额外限制，部署前应仔细阅读 LICENSE 全文。",
+            "README 提到「Context Mode Gateway」是独立的托管服务，需要单独账户和订阅。这属于借开源插件推广商业产品的行为，但插件本身声明免费且本地运行。若你只想要本地功能，无需注册 Gateway，但需注意其存在。",
+            "README 声称零遥测，并列出每次网络调用。但未关闭的 19 个 Issue 中可能包含安全或隐私相关的反馈，且项目创建仅约 10 个月，尚未达到成熟稳定阶段。在生产环境中大规模部署前，建议先在非关键项目上验证。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "从候选列表中，只有 **AVIDS2/memorix** 和 **zilliztech/memsearch** 属于「为编码代理提供上下文/记忆管理」的同类项目。**samber/cc-skills-golang** 是 Go 语言技能集合，**kenryu42/cc-safety-net** 是命令执行前防护，两者解决的问题不同，不纳入替代方案。"
+        },
+        {
+          "type": "kv",
+          "k": "AVIDS2/memorix",
+          "v": "仓库：https://github.com/AVIDS2/memorix；星数：986；许可证：Apache-2.0；最近更新：2026-12-12；适用场景：跨代理的持久记忆层，通过 MCP 实现，兼容多种编码代理。"
+        },
+        {
+          "type": "kv",
+          "k": "zilliztech/memsearch",
+          "v": "仓库：https://github.com/zilliztech/memsearch；星数：3044；许可证：MIT；最近更新：2026-12-11；适用场景：基于 Markdown 和 Milvus 的统一记忆层，适合需要向量检索的持久记忆场景。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你需要的是「把工具输出压缩后再交给代理」这一特定功能，context-mode 是更直接的选择，因为它是唯一专门做输出压缩的插件。如果你需要的是跨会话、跨代理的长期记忆存储，memorix 或 memsearch 更合适；其中 memsearch 星数更高且更新活跃，可优先考虑。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "使用 Claude Code、Codex、Gemini CLI 等 11 种编码代理，且经常遇到上下文窗口被工具输出占满的开发者。README 基准显示中位数回复比原始输出小 99.4%，对长调试会话效果显著。",
+            "对数据隐私敏感、要求所有数据留在本机的团队。插件所有索引存于 `~/.context-mode`，零遥测，且安装后支持离线运行，适合内网或合规要求严格的环境。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "使用 Node 版本低于 24.15.0 或 Windows 上未安装 Git for Windows 的用户，因为 README 明确列出这些前置条件，不满足将无法正常工作。",
+            "需要 OSI 认可的开源许可证（如 MIT、Apache-2.0）才能合规使用的项目，因为本项目采用 ELv2 source-available 许可证，可能限制商业托管。",
+            "希望插件完全稳定、无破坏性变更的生产环境。项目创建仅约 10 个月，仍有 19 个未关闭 Issue，且频繁推送，接口可能变动。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/mksglu/context-mode)",
+            "[README](https://github.com/mksglu/context-mode#readme)",
+            "[Releases 页面](https://github.com/mksglu/context-mode/releases)",
+            "[Issues 页面](https://github.com/mksglu/context-mode/issues)",
+            "[项目主页](https://contextmode.ai)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-13。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "mksglu/context-mode",
+    "stars": 37586,
+    "language": "JavaScript",
+    "lastCommit": "2026-12-12",
+    "openIssues": 19,
+    "version": "v2.2.15",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1273,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2123,
+    "codeBlocks": 3,
+    "minutes": 7.6,
+    "asOf": "2026-12-13"
+  }
+}

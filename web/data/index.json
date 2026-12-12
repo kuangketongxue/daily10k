@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "issues": [
+    {
+      "date": "2026-12-13",
+      "title": "context-mode：让 AI 编码代理只看该看的，99% 的工具输出不再挤占上下文",
+      "oneLiner": "本地沙箱与 SQLite FTS5 索引，为 11 种编码代理过滤工具输出，中位缩减 99.4% 上下文字节，零遥测。",
+      "category": "AI 开发工具 · 编码代理 · 本地优先",
+      "stars": 37586,
+      "repo": "mksglu/context-mode",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-12",
       "title": "worldmonitor：把全球态势装进一个仪表盘，AI 也能直接查",
