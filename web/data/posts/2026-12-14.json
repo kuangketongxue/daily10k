@@ -1,0 +1,268 @@
+{
+  "date": "2026-12-14",
+  "title": "archify：让 AI 把任何想法、计划或代码库，变成可交互的架构图",
+  "oneLiner": "archify 是一个 Agent Skill，让 Claude Code、Codex、Cursor 等 AI 代理，把想法、计划或代码库变成可交互的 HTML 图表或一页式答案。",
+  "category": "AI 代理 · 架构可视化 · 开发者工具",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在 AI 辅助开发的日常里，最大的瓶颈之一不是写代码，而是**理解**：理解一个陌生仓库的模块关系、追踪一次请求的完整链路、向新同事讲清楚一个复杂的系统设计。传统做法是翻文档、读源码、画图，每一步都耗时且容易过时。"
+        },
+        {
+          "type": "p",
+          "text": "archify 试图把这件事交给 AI 代理。它的核心承诺很直接，README 里的原话是：「Turn anything you want to understand, plan, or share into an interactive visual.」——把你想要理解、计划或分享的任何东西，变成一个可交互的视觉对象。"
+        },
+        {
+          "type": "p",
+          "text": "这意味着工作流发生了根本变化：你不再需要先梳理清楚再画图，而是直接向 AI 描述意图。比如 README 给出的最小示例，只需要一句话：「Use Archify to diagram a web request: Browser calls the API, the API checks Redis, and a cache miss queries PostgreSQL and fills the cache.」AI 就会生成一张可交互的 HTML 图，你可以继续追加指令：「Add authentication」「Highlight the cache-miss path」或「Switch to the light theme」。"
+        },
+        {
+          "type": "p",
+          "text": "它不止画图。README 强调它还提供「One-page answers in 4 styles」，即把复杂问题的答案组织成一页式解释页：结论在前，每个问题一个面板，配以表格、步骤、图表和经过验证的图表。对技术决策者来说，这比一份冗长的分析报告更容易消化和分享。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：把代码库变成可探索的架构图"
+        },
+        {
+          "type": "p",
+          "text": "这是它最直接的使用场景。你不需要预先画好任何东西，只需让 AI 代理读取仓库，它就能生成一张「source-backed architecture diagram」——即图表中的每个节点都有源码依据，可点击查看。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 GitHub 仓库地址，或让代理直接读取本地代码库。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一张可交互的 HTML 架构图，节点可点击、可展开，并支持深色/浅色主题。"
+        },
+        {
+          "type": "code",
+          "code": "Use Archify to diagram a web request: Browser calls the API,\nthe API checks Redis, and a cache miss queries PostgreSQL and fills the cache.",
+          "caption": "来源：README「Install, then describe your idea」"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：生成一页式答案，用于诊断与汇报"
+        },
+        {
+          "type": "p",
+          "text": "当问题不是「画一张图」能回答时，archify 的 Explainer 模式会把答案组织成一页 HTML：结论先行，每个问题一个面板，图表与说明并排，并标注引用来源。适合性能诊断、方案对比或技术汇报。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个需要深入分析的开放问题，例如：「our API's P99 went from 80 ms to 600 ms while the mean barely moved. What is the likely cause, and how should we investigate?」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个可分享的单文件 HTML，含结论、分步分析、图表和来源引用，可导出 PNG、WebP、JPG 长图或打印为 PDF。"
+        },
+        {
+          "type": "code",
+          "code": "Use Archify to answer as one page: our API's P99 went from 80 ms to 600 ms\nwhile the mean barely moved. What is the likely cause, and how should we investigate?",
+          "caption": "来源：README「Ask a question, get a one-page answer」"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：生成 PR/MR 走查与讲解视频"
+        },
+        {
+          "type": "p",
+          "text": "README 还提到「PR/MR walkthroughs」和「Story walkthroughs with 1080p video」，即可以针对一个真实的 Pull Request 生成走查视图，甚至导出 1080p 视频，用于代码评审或团队内部分享。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 PR 或 MR 的链接。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个可交互的走查页面，或一段 1080p 的讲解视频。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "archify 不是一个独立的绘图应用，而是一个 **Agent Skill**——即一组指令和模板，让 AI 代理（如 Claude Code、Codex、Cursor、OpenCode、Copilot）在对话中直接调用。它通过一个 `llms.txt` 文件分发安装指令，README 中的安装方式就是让代理读取这个文件。"
+        },
+        {
+          "type": "p",
+          "text": "核心能力分为三层。第一层是**图表生成**，支持 10 种图表类型，包括流程图、时序图、架构图等，输出为单个可交互的 HTML 文件。第二层是**一页式答案（Explainer）**，它不是简单地把图表堆在一起，而是按「结论先行、每个问题一个面板」的结构组织内容，并让步骤与图表联动——阅读时图表会高亮对应部分。第三层是**诊断与走查**，即 Architecture Diagnosis 和 PR/MR walkthrough，用于系统性地检查架构问题或评审代码变更。"
+        },
+        {
+          "type": "p",
+          "text": "这种设计的关键优势是**可验证性**。README 明确提到「Claims cite numbered sources; repository excerpts are pinned to a commit and open in a source card」，即图表中的每个论断都带有编号的来源引用，仓库摘录会固定到具体 commit，点击即可在源码卡片中查看。这让 AI 生成的图表不再是「看起来对」，而是可以追溯到具体代码。"
+        },
+        {
+          "type": "p",
+          "text": "输出是自包含的：一个 HTML 文件，内置四种样式和明暗主题，可导出 PNG、WebP、JPG 长图或打印为 PDF。这意味着分享成本极低，不需要接收方安装任何工具。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装方式非常轻量，不需要手动克隆仓库。在支持 Agent Skill 的编辑器或 CLI 中，向你的 AI 代理发送一条指令即可。"
+        },
+        {
+          "type": "code",
+          "code": "Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt",
+          "caption": "来源：README「Install, then describe your idea」"
+        },
+        {
+          "type": "p",
+          "text": "安装完成后，直接描述你的需求。以下是最小示例，来自 README："
+        },
+        {
+          "type": "code",
+          "code": "Use Archify to diagram a web request: Browser calls the API,\nthe API checks Redis, and a cache miss queries PostgreSQL and fills the cache.",
+          "caption": "来源：README「Install, then describe your idea」"
+        },
+        {
+          "type": "p",
+          "text": "之后可以继续对话式地迭代：「Add authentication」「Highlight the cache-miss path」或「Switch to the light theme」。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "无需本地仓库：可以直接用一段描述开始，也可以让代理读取一个远程仓库，生成带源码依据的架构图。",
+            "默认行为是 offer 模式：代理先在聊天中回答，对复杂流程可能建议生成一页式答案。如需改变，可在全局规则文件（如 ~/.codex/AGENTS.md 或 ~/.claude/CLAUDE.md）中加入 [archify explainer: on-demand]、[archify explainer: proactive] 或 [archify explainer: always-on]。",
+            "最新稳定版本为 v3.3.5（2026-12-06），项目采用 Apache-2.0 许可证，可自由使用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未闭环的反馈较多**：截至 2026-12-14，GitHub 上仍有 391 个未关闭的 Issue 与 PR。这个数字对一个人气项目而言不算低，意味着你反馈的问题可能长期得不到处理，或者修复版本要等较久。所以你要注意：提交 Issue 前先搜索是否已有重复项，并做好自行 workaround 的准备。",
+            "**迭代节奏快，存在破坏性变更风险**：最新 Release 为 v3.3.5（2026-12-06），最近一次代码推送在 2026-12-13，距本次写作仅一天。版本号已到 3.x，说明项目仍在快速迭代，且 README 中出现了「on-demand」「proactive」「always-on」等模式切换，配置项可能随版本调整。所以你要注意：升级前务必阅读 [Releases 页面](https://github.com/tt-a1i/archify/releases) 的变更日志，并在测试环境验证。",
+            "**依赖 AI Agent 环境，非独立工具**：Archify 定位为 Agent Skill，需要配合 Claude Code、Codex、Cursor 或 OpenCode 使用。它本身不提供图形界面，所有交互都通过自然语言驱动。所以你要注意：如果你的团队没有采用这些 Agent 工具，Archify 无法独立工作，需要先引入相应的 Agent 环境。",
+            "**商业推广与开源边界需留意**：README 中明确列出 Devin、OpenLux、Yuzuapi、Infistar 等赞助商，并提供了带渠道参数的注册链接。项目本身是 Apache-2.0 开源，但 README 也声明「第三方在线服务和付费计划由各自提供商运营，不代表 Archify」。所以你要注意：使用赞助商服务时，渠道链接可能带有返利或跟踪参数，且第三方服务的数据处理政策需自行评估。",
+            "**输出为 HTML，非原生格式**：Archify 生成的是交互式 HTML 文件，而非 Mermaid 或 draw.io 等原生图格式。若你的团队已有既定的图表工作流，需要额外转换步骤。所以你要注意：评估是否接受 HTML 作为交付物，或确认能否通过导出功能（PNG、WebP、JPG、PDF）满足下游需求。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "在 GitHub 搜索同类 topic 后，真正与 Archify 解决同一类问题（将代码或想法转化为可交互图表）的项目有两个：**DayuanJiang/next-ai-draw-io** 和 **ahmedkhaleel2004/gitdiagram**。其余两个候选（SeeCode、svg-diagram）星数较低且最近推送时间较早，活跃度不足，不列入。"
+        },
+        {
+          "type": "kv",
+          "k": "DayuanJiang/next-ai-draw-io",
+          "v": "仓库：[GitHub](https://github.com/DayuanJiang/next-ai-draw-io) · 星数：37,535 · 许可证：Apache-2.0 · 最近推送：2026-12-13 · 适用场景：通过对话生成和编辑 draw.io 格式的图表，提供 Web 应用、桌面应用和 MCP 服务器，支持 Claude Code、Cursor、Codex 和 VS Code。"
+        },
+        {
+          "type": "kv",
+          "k": "ahmedkhaleel2004/gitdiagram",
+          "v": "仓库：[GitHub](https://github.com/ahmedkhaleel2004/gitdiagram) · 星数：19,971 · 许可证：MIT · 最近推送：2026-12-13 · 适用场景：将任意 GitHub 代码库可视化为交互式架构图，并生成一分钟解释视频，通过替换 GitHub URL 中的 `hub` 为 `diagram` 即可使用。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：如果你的核心需求是「把 GitHub 仓库快速变成架构图并生成解释视频」，优先选 gitdiagram；如果你需要「在对话中反复编辑 draw.io 图表」，选 next-ai-draw-io；如果你需要「把想法、计划或代码库变成多类型交互式 HTML 并支持 PR/MR 走查、Story 视频」，则选本项目 Archify。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**使用 Claude Code、Codex、Cursor 或 OpenCode 的开发者**：Archify 是 Agent Skill，需要这些工具作为运行时，已适配的 Agent 环境可直接接入。",
+            "**需要将代码库或想法快速转化为可视化文档的团队**：支持 10 种图类型、4 种单页答案样式，且输出为单 HTML 文件，便于分享和嵌入文档。",
+            "**需要 PR/MR 走查或架构诊断的团队**：README 明确提供 PR walkthrough 和 Architecture Diagnosis 功能，适合代码评审和系统设计场景。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**未采用 AI Agent 工具的团队**：Archify 无法独立运行，必须依赖 Agent 环境，若团队没有此类工具则无法发挥价值。",
+            "**对输出格式有严格要求的团队**：生成的是 HTML 而非原生图格式（如 Mermaid、draw.io），若下游系统需要特定格式，需额外转换。",
+            "**需要稳定、长期支持且不愿频繁升级的团队**：项目迭代快（最近一次推送在写作前一天），且未关闭的 Issue 与 PR 达 391 个，可能面临破坏性变更和响应延迟。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/tt-a1i/archify)",
+            "[README](https://github.com/tt-a1i/archify/blob/main/README.md)",
+            "[Releases 页面](https://github.com/tt-a1i/archify/releases)",
+            "[Issues 页面](https://github.com/tt-a1i/archify/issues)",
+            "[项目主页](https://archify.si)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-14。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "tt-a1i/archify",
+    "stars": 109559,
+    "language": "JavaScript",
+    "license": "Apache-2.0",
+    "lastCommit": "2026-12-13",
+    "openIssues": 391,
+    "version": "v3.3.5",
+    "trending": {
+      "window": "周榜",
+      "rank": 19,
+      "gained": 5224,
+      "unit": "本周"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2166,
+    "codeBlocks": 4,
+    "minutes": 8.4,
+    "asOf": "2026-12-14"
+  }
+}

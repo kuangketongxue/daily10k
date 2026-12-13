@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "issues": [
+    {
+      "date": "2026-12-14",
+      "title": "archify：让 AI 把任何想法、计划或代码库，变成可交互的架构图",
+      "oneLiner": "archify 是一个 Agent Skill，让 Claude Code、Codex、Cursor 等 AI 代理，把想法、计划或代码库变成可交互的 HTML 图表或一页式答案。",
+      "category": "AI 代理 · 架构可视化 · 开发者工具",
+      "stars": 109559,
+      "repo": "tt-a1i/archify",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-13",
       "title": "context-mode：让 AI 编码代理只看该看的，99% 的工具输出不再挤占上下文",
