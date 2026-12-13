@@ -1082,8 +1082,8 @@ export function rebuildIndex(dataDir = DATA_DIR) {
 }
 
 // 目标日期（2026-12-03 补齐）：workflow 的注释一直承诺「缺期补写」，
-// 但脚本里其实没实现 —— 当天一旦失败，那一天就永久空着。
-// 规则：显式 TARGET_DATE 优先；否则先写今天；今天已有稿就补最近 3 天里最新的空档。
+// 但脚本里其实没实现 —— 当天一旦失败，那一天就永久空着。2026-12-13 把窗口从 3 天放宽到 14 天。
+// 规则：显式 TARGET_DATE 优先；否则先写今天；今天已有稿就补最近 14 天里最新的空档。
 export function pickTarget(todayStr, force, postsDir = POSTS_DIR) {
   const fixed = String(process.env.TARGET_DATE || '').trim();
   if (fixed) {
@@ -1094,7 +1094,7 @@ export function pickTarget(todayStr, force, postsDir = POSTS_DIR) {
   const has = (d) => existsSync(join(postsDir, `${d}.json`));
   if (!has(todayStr)) return todayStr;
   const base = Date.parse(todayStr + 'T00:00:00Z');
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 14; i++) {
     const d = new Date(base - i * 86400000).toISOString().slice(0, 10);
     if (!has(d)) return d;
   }
