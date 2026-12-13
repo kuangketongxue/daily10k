@@ -426,6 +426,17 @@
       ]
     },
     {
+      "date": "2026-11-05",
+      "title": "Hentai-Park：跨站聚合的成人内容客户端，把「找资源」变成「逛内容」",
+      "oneLiner": "一个面向 Android 手机为主的跨平台成人内容聚合客户端，聚合搜索、阅读播放、订阅追更、离线下载与隐私保护，解决多站分散查找的痛点。",
+      "category": "成人内容 · 聚合客户端 · TypeScript · AGPL-3.0",
+      "stars": 10235,
+      "repo": "twobirdsfly/Hentai-Park",
+      "lenses": [
+        "高考/考研"
+      ]
+    },
+    {
       "date": "2026-11-04",
       "title": "hallmark：给 AI 生成的网页立规矩，拒绝“一眼假”",
       "oneLiner": "一个面向 Claude Code、Cursor 与 Codex 的设计技能，让 AI 生成的网页通过真实浏览器审查，不再出现千篇一律的 AI 风格。",
