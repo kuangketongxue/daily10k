@@ -33,9 +33,13 @@ check('连续两天有稿补前天', pickTarget('2026-12-03', false, dir) === '2
 make('2026-12-01');
 check('连续三天有稿补第 3 天前', pickTarget('2026-12-03', false, dir) === '2026-11-30');
 
-// ⑤ 最近 3 天全齐 → 回到今天（由既有闸门跳过，不重复生成）
+// ⑤ 最近 14 天全齐 → 回到今天（v6 把窗口从 3 天放宽到 14 天）
 make('2026-11-30');
-check('三天都齐返回今天', pickTarget('2026-12-03', false, dir) === '2026-12-03');
+for (let i = 4; i <= 14; i++) {
+  const d = new Date(Date.parse('2026-12-03T00:00:00Z') - i * 86400000).toISOString().slice(0, 10);
+  make(d);
+}
+check('14 天都齐返回今天', pickTarget('2026-12-03', false, dir) === '2026-12-03');
 
 // ⑥ force 时即使有稿也重写今天
 check('force 强制今天', pickTarget('2026-12-03', true, dir) === '2026-12-03');
