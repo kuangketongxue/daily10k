@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "issues": [
+    {
+      "date": "2026-12-15",
+      "title": "Hermes Agent：让 AI 自己学会成长，而不是等你调教",
+      "oneLiner": "Nous Research 推出的自改进 AI 智能体，能在使用中积累技能、记住用户偏好，并跨会话持续进化。",
+      "category": "AI · 智能体 · 自改进系统",
+      "stars": 272119,
+      "repo": "NousResearch/hermes-agent",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-14",
       "title": "archify：让 AI 把任何想法、计划或代码库，变成可交互的架构图",

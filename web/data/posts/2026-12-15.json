@@ -1,0 +1,338 @@
+{
+  "date": "2026-12-15",
+  "title": "Hermes Agent：让 AI 自己学会成长，而不是等你调教",
+  "oneLiner": "Nous Research 推出的自改进 AI 智能体，能在使用中积累技能、记住用户偏好，并跨会话持续进化。",
+  "category": "AI · 智能体 · 自改进系统",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "大多数 AI 智能体是「一次性工具」：你给它一个任务，它执行完就忘了。下次遇到类似任务，它从头开始摸索，重复同样的错误。你调教它的每一次对话、每一条反馈，都随着会话结束而消失。"
+        },
+        {
+          "type": "p",
+          "text": "Hermes Agent 的核心主张是打破这个循环。README 开篇即点明：「The self-improving AI agent built by Nous Research. It's the only agent with a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.」"
+        },
+        {
+          "type": "p",
+          "text": "这意味着它不只是执行指令，而是在执行过程中**形成自己的方法**。完成一次复杂的部署任务后，它会把过程固化为技能；下次遇到同类任务，直接调用技能，不再从头推理。"
+        },
+        {
+          "type": "p",
+          "text": "另一个痛点是**部署位置**。多数智能体绑在你的笔记本上，你关机它就停。Hermes 的设计是「Lives where you do」：它跑在云端或 VPS 上，你通过 Telegram、Discord、Slack 等平台与它对话，任务在后台继续。README 明确写道：「It's not tied to your laptop — talk to it from Telegram while it works on a cloud VM.」"
+        },
+        {
+          "type": "p",
+          "text": "还有**模型锁定**问题。许多框架绑定单一模型供应商，换模型要改代码。Hermes 支持 Nous Portal、OpenRouter、OpenAI、自有端点等多种 provider，切换只需一条命令：`hermes model`，无需改代码。"
+        },
+        {
+          "type": "p",
+          "text": "最后是**成本**。它提供六种终端后端，其中 Daytona 和 Modal 支持 serverless 持久化：环境空闲时休眠，请求到来时唤醒，闲置成本接近零。README 举例：「Run it on a $5 VPS, a GPU cluster, or serverless infrastructure that costs nearly nothing when idle.」"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：作为跨平台的个人 AI 助手"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "在 Telegram 上发一条消息，让它整理你过去一周的会议记录并生成摘要"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "摘要直接推送到 Telegram；同时它调用 FTS5 会话搜索，检索你三个月前关于同一项目的讨论，用 LLM 总结后一并附上"
+        },
+        {
+          "type": "p",
+          "text": "这一用法依赖 README 中「A closed learning loop」一节所述的机制：FTS5 session search with LLM summarization for cross-session recall。你不需要手动翻历史，它会自己找。"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：作为可调度的自动化执行器"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "用自然语言描述：「每晚 11 点备份数据库，每周一早上生成上周审计报告发到 Slack」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "内置 cron 调度器按计划执行，结果投递到指定平台，全程无需人工干预"
+        },
+        {
+          "type": "code",
+          "code": "hermes gateway setup\nhermes gateway start\n# 然后在 Telegram/Discord/Slack 中与 bot 对话，发送你的调度指令",
+          "caption": "来源：README「CLI vs Messaging Quick Reference」"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：作为并行任务编排器"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "一个需要同时跑三个独立子任务的研究请求"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "它 spawn 出隔离的 subagents 并行处理，每个子代理可独立配置 provider、model 和 token 限制"
+        },
+        {
+          "type": "p",
+          "text": "README 在「Delegates and parallelizes」中说明：在 Desktop 版中，你可以通过 Settings → Model → Subagents 配置子代理的路由，然后 Apply 完整路线。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Hermes 的架构可以概括为「一个闭环学习系统 + 多平台网关 + 可插拔执行后端」。"
+        },
+        {
+          "type": "sub",
+          "text": "核心机制：闭环学习回路"
+        },
+        {
+          "type": "p",
+          "text": "README 用「A closed learning loop」描述其学习机制，包含四个环节："
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Agent-curated memory with periodic nudges**：智能体自己整理记忆，并定期主动提醒自己巩固关键知识",
+            "**Autonomous skill creation after complex tasks**：完成复杂任务后，自动将过程抽象为可复用的技能",
+            "**Skills self-improve during use**：技能在使用中自我改进，越用越准",
+            "**FTS5 session search with LLM summarization**：用 SQLite 的 FTS5 全文索引搜索历史会话，再用 LLM 生成跨会话摘要"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "此外，它通过 Honcho 进行「dialectic user modeling」——一种辩证式用户建模，逐步构建对用户偏好的深度理解。README 还强调它兼容 agentskills.io 开放标准，意味着技能可以跨智能体生态迁移。"
+        },
+        {
+          "type": "sub",
+          "text": "多平台网关：一个进程，六个入口"
+        },
+        {
+          "type": "p",
+          "text": "README 写道：「Telegram, Discord, Slack, WhatsApp, Signal, and CLI — all from a single gateway process.」所有平台共享同一套对话状态和工具配置，你在 CLI 里开始的对话，可以在 Telegram 里继续。"
+        },
+        {
+          "type": "sub",
+          "text": "执行后端：六种内置 + 插件扩展"
+        },
+        {
+          "type": "p",
+          "text": "README 列出六种内置终端后端：local、Docker、SSH、Modal、Daytona 和 Vercel Sandbox，另有 Singularity/Apptainer 等插件后端。其中 Daytona 和 Modal 提供 serverless 持久化——环境空闲时休眠，请求时唤醒。"
+        },
+        {
+          "type": "p",
+          "text": "这种「后端可插拔」设计让同一套智能体逻辑可以跑在 $5 VPS 上，也可以跑在 GPU 集群上，甚至跑在 serverless 基础设施上，而无需修改智能体代码。"
+        },
+        {
+          "type": "sub",
+          "text": "模型无关性"
+        },
+        {
+          "type": "p",
+          "text": "README 明确：「Use any model you want — Nous Portal, OpenRouter, OpenAI, your own endpoint, and many others. Switch with `hermes model` — no code changes, no lock-in.」这通过统一的 provider 抽象层实现，所有工具调用都走同一套接口。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装非常简单，Linux、macOS 和 WSL2 下用一行命令："
+        },
+        {
+          "type": "code",
+          "code": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+          "caption": "来源：README「Quick Install」"
+        },
+        {
+          "type": "p",
+          "text": "Windows 原生（PowerShell）下用："
+        },
+        {
+          "type": "code",
+          "code": "iex (irm https://hermes-agent.nousresearch.com/install.ps1)",
+          "caption": "来源：README「Quick Install」"
+        },
+        {
+          "type": "p",
+          "text": "安装后，重载 shell 并启动："
+        },
+        {
+          "type": "code",
+          "code": "source ~/.bashrc    # 或 source ~/.zshrc\nhermes              # 开始对话！",
+          "caption": "来源：README「After installation」"
+        },
+        {
+          "type": "p",
+          "text": "如果你不想收集多个 API key，README 推荐使用 Nous Portal 一站式订阅，一条命令完成配置："
+        },
+        {
+          "type": "code",
+          "code": "hermes setup --portal",
+          "caption": "来源：README「Skip the API-key collection — Nous Portal」"
+        },
+        {
+          "type": "sub",
+          "text": "注意事项"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**Windows Defender 可能误报**：它会将 Hermes 自带的 `uv.exe`（Astral 的 Rust Python 包管理器）识别为恶意软件。README 说明这是 ML 型杀毒引擎对未签名 Rust 二进制的常见误报，可通过 GitHub CLI 的 attestation 验证真实性，或将 `%LOCALAPPDATA%\\hermes\\bin` 加入白名单",
+            "**Android/Termux 用户**：不要用桌面/服务器安装脚本，应使用官方签名的 APT 仓库，提供 stable 和 canary 两个频道",
+            "**安装器不替换系统 Git**：如果系统缺少 Git，它会暂存经过验证的 Git for Windows 归档到 Hermes 工具库中，而非修改系统环境"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 数量高达 56,106 个**：这是一个非常庞大的数字，表明项目在高速迭代的同时，积压了大量的反馈和贡献。对于新用户而言，这意味着你遇到的问题可能已经被报告过，但未必能及时得到官方回应。所以你要注意：在提交新 Issue 前务必先搜索，并做好自行排查的准备。",
+            "**最近提交时间为 2026-12-14**，最新 Release 为 v1.0.4（2026-12-14），版本号为 1.0.4，尚处于 1.x 早期阶段。项目创建于 2025-07-22，一年多时间即达到此规模，迭代速度极快。所以你要注意：API 和 CLI 行为可能随版本变化而调整，升级前应阅读 Release Notes 并备份配置。",
+            "**README 明确提到开发者预览（prerelease）渠道**：Android/Termux 提供 `stable`（tagged releases）和 `canary`（prerelease）两个频道。这意味着部分平台的功能可能尚未稳定。所以你要注意：在生产环境或关键任务中，应优先使用 `stable` 渠道，避免因 `canary` 的频繁变更导致服务中断。",
+            "**README 提及安全要求**：在 Windows 上，安装程序会下载 `uv.exe` 并可能被 Windows Defender 或 Bitdefender 误报为恶意软件。README 提供了验证方法（使用 GitHub CLI 的 `gh attestation verify`）和排除路径的指引。所以你要注意：如果你在 Windows 上部署，务必按文档验证二进制来源，并决定是否将 Hermes 的 `bin` 目录加入杀毒软件白名单。",
+            "**项目由 Nous Research 开发，README 中多处引导用户使用 Nous Portal 订阅服务**（如 `hermes setup --portal` 一键配置）。这属于开源项目推广商业产品的典型做法。所以你要注意：你可以继续使用自有 API Key 或任何其他提供商，但需意识到项目方有动机引导你使用其付费服务。",
+            "**README 未明确声明许可证**（GitHub 元数据显示「未声明」，但 README 中的 License 徽章显示 MIT，两者存在矛盾）。所以你要注意：在决定是否将项目用于商业或再分发前，应直接查看仓库中的 LICENSE 文件或联系项目方确认，避免法律风险。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在 GitHub 同类搜索中，我们筛选出以下候选，但只有 **EverMind-AI/Raven** 与 Hermes Agent 属于同一类问题（自进化、多代理、可部署于多种环境的 AI Agent 框架）。其余候选并不解决同类问题，因此不纳入。"
+        },
+        {
+          "type": "sub",
+          "text": "EverMind-AI/Raven"
+        },
+        {
+          "type": "kv",
+          "k": "仓库",
+          "v": "[仓库首页](https://github.com/EverMind-AI/Raven)"
+        },
+        {
+          "type": "kv",
+          "k": "星数",
+          "v": "6,497"
+        },
+        {
+          "type": "kv",
+          "k": "许可证",
+          "v": "Apache-2.0"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新",
+          "v": "2026-12-14"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景",
+          "v": "需要持久化、自我进化、跨域协作的多代理生态系统。其定位为「The Harness of Harnesses • Super Agent」，与 Hermes 的「self-improving agent」理念相近，但星数远低于 Hermes（6,497 vs 272,119），社区规模较小。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：如果你的核心需求是**跨域多代理协作**且重视 Apache-2.0 许可的宽松性，可考虑 Raven；但如果你需要**更大的社区支持、更丰富的集成（Telegram/Discord/Slack/WhatsApp/Signal）以及更成熟的 CLI 工具链**，则 Hermes Agent 是更稳妥的选择。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要**跨平台、多消息渠道**的 AI 代理：Hermes 支持 CLI、Telegram、Discord、Slack、WhatsApp、Signal 和 Email，且可部署在本地、Docker、SSH、Modal、Daytona 等环境，适合希望「代理常驻云端、随时通过手机对话」的开发者。",
+            "希望**减少 API Key 管理成本**的团队：通过 Nous Portal 可一站式获得模型、搜索、图像生成、TTS 和云浏览器，`hermes setup --portal` 即可完成配置，适合不想维护多个供应商账户的用户。",
+            "需要**自动化与自我改进**的工作流：内置 cron 调度器、技能自学习、会话搜索和子代理并行，适合需要长期运行、无人值守任务的场景。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**对稳定性要求极高且无法承受频繁变更**的生产系统：项目仍处于 1.x 早期，未关闭 Issue/PR 超过 5.6 万，且存在 `canary` 预发布渠道，行为可能随版本快速变化。",
+            "**需要明确开源许可证**的商业再分发场景：GitHub 元数据显示「未声明」许可证，与 README 中的 MIT 徽章存在矛盾，法律状态不清晰。",
+            "**依赖特定模型供应商、不愿被引导至 Nous Portal** 的团队：虽然 Hermes 支持任何提供商，但项目方在文档中多处推广其付费服务，可能影响中立性。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/NousResearch/hermes-agent)",
+            "[README](https://github.com/NousResearch/hermes-agent#readme)",
+            "[Releases 页面](https://github.com/NousResearch/hermes-agent/releases)",
+            "[Issues 页面](https://github.com/NousResearch/hermes-agent/issues)",
+            "[项目主页](https://hermesagent.com)",
+            "[EverMind-AI/Raven 仓库首页](https://github.com/EverMind-AI/Raven)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-15。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "NousResearch/hermes-agent",
+    "stars": 272119,
+    "language": "Python",
+    "lastCommit": "2026-12-14",
+    "openIssues": 56106,
+    "version": "v1.0.4",
+    "trending": {
+      "window": "日榜",
+      "rank": 10,
+      "gained": 676,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2162,
+    "codeBlocks": 5,
+    "minutes": 9.2,
+    "asOf": "2026-12-15"
+  }
+}
