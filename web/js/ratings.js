@@ -70,6 +70,15 @@
     return decodeURIComponent(escape(atob(String(b || '').replace(/\n/g, ''))));
   }
 
+  /* 2026-12-14：把 HTTP 状态码带进异常，界面才能说人话。
+     原来所有失败都变成一句「HTTP 401（联网后可再同步）」——401 是令牌失效，
+     跟网络无关，照那句提示怎么等都等不好。 */
+  function httpError(r) {
+    var e = new Error('HTTP ' + r.status);
+    e.status = r.status;
+    return e;
+  }
+
   // 拉取云端评分并合并（云端没有的本地项保留）
   function pull() {
     var tok = token();
@@ -78,7 +87,7 @@
     return fetch(u.url + '?ref=' + encodeURIComponent(u.branch), { headers: headers(tok), cache: 'no-store' })
       .then(function (r) {
         if (r.status === 404) return null;
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) throw httpError(r);
         return r.json();
       })
       .then(function (j) {
@@ -118,17 +127,28 @@
         });
       })
       .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) throw httpError(r);
         return true;
       });
   }
 
   /* 2026-12-07：同步状态广播 —— 让界面能显示「真的同步了没有」。
      原来无令牌时静默返回 false，界面文字却写死「已同步到仓库」，等于假报。 */
-  function emitState(phase, message) {
+  function emitState(phase, message, auth) {
     try {
-      document.dispatchEvent(new CustomEvent('ratings:state', { detail: { phase: phase, message: message || '' } }));
+      document.dispatchEvent(new CustomEvent('ratings:state',
+        { detail: { phase: phase, message: message || '', auth: !!auth } }));
     } catch (e) { /* 无 document 环境降级 */ }
+  }
+
+  /* 状态码 → 人话。401/403 都是令牌问题，跟网络无关，要去收藏页换令牌。 */
+  function syncFailMessage(e) {
+    var s = e && e.status;
+    if (s === 401) return { text: '同步令牌已失效，去收藏页重新粘贴一次令牌', auth: true };
+    if (s === 403) return { text: '令牌没有这个仓库的写权限，去收藏页换一个能写 contents 的令牌', auth: true };
+    if (s === 409) return { text: '仓库刚被别的设备改过，再点一次分数就会重试', auth: false };
+    if (s === 404) return { text: '仓库里找不到评分文件，去收藏页确认令牌选对了仓库', auth: true };
+    return { text: '同步失败：' + (e && e.message ? e.message : '未知错误'), auth: false };
   }
 
   function sync() {
@@ -137,7 +157,12 @@
     emitState('syncing', '正在同步…');
     syncing = push().then(
       function () { syncing = null; emitState('synced', '已同步到仓库'); return true; },
-      function (e) { syncing = null; emitState('error', '同步失败：' + (e && e.message ? e.message : '未知错误')); return false; }
+      function (e) {
+        syncing = null;
+        var f = syncFailMessage(e);
+        emitState('error', '⚠️ ' + f.text, f.auth);
+        return false;
+      }
     );
     return syncing;
   }
@@ -212,7 +237,12 @@
       if (!d) return;
       if (d.phase === 'synced') { hint.innerHTML = '✓ 已同步到仓库'; hint.hidden = false; }
       else if (d.phase === 'syncing') { hint.innerHTML = '正在同步…'; hint.hidden = false; }
-      else if (d.phase === 'error') { hint.innerHTML = '⚠ ' + (d.message || '同步失败') + '（分数仍存在本机，联网后可再同步）'; hint.hidden = false; }
+      else if (d.phase === 'error') {
+        hint.innerHTML = d.auth
+          ? (d.message || '同步失败') + '（分数仍存在本机，<a href="favorites.html">去改令牌</a>）'
+          : '⚠️ ' + (d.message || '同步失败') + '（分数仍存在本机，联网后可再同步）';
+        hint.hidden = false;
+      }
     });
 
     /* 2026-12-04：进页面先拉一次云端，把换设备/重置前的评分显示出来。
@@ -229,7 +259,16 @@
         });
         pts.textContent = v ? v + ' / 10' : '未评分';
         hint.hidden = !v;
-      }).catch(function () {});
+      }).catch(function (e) {
+        /* 2026-12-14：进页面拉云端就 401/403，说明令牌已废——先告诉人，
+           别等打完分再甩一句看不懂的失败。 */
+        var s = e && e.status;
+        if (s === 401 || s === 403 || s === 404) {
+          var f = syncFailMessage(e);
+          hint.innerHTML = '⚠️ ' + f.text + '（分数仍存在本机，<a href="favorites.html">去改令牌</a>）';
+          hint.hidden = false;
+        }
+      });
     }
   }
 
