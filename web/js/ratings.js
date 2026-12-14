@@ -160,7 +160,7 @@
       function (e) {
         syncing = null;
         var f = syncFailMessage(e);
-        emitState('error', '⚠️ ' + f.text, f.auth);
+        emitState('error', f.text, f.auth);
         return false;
       }
     );
@@ -239,7 +239,7 @@
       else if (d.phase === 'syncing') { hint.innerHTML = '正在同步…'; hint.hidden = false; }
       else if (d.phase === 'error') {
         hint.innerHTML = d.auth
-          ? (d.message || '同步失败') + '（分数仍存在本机，<a href="favorites.html">去改令牌</a>）'
+          ? '⚠️ ' + (d.message || '同步失败') + '（分数仍存在本机，<a href="favorites.html">去改令牌</a>）'
           : '⚠️ ' + (d.message || '同步失败') + '（分数仍存在本机，联网后可再同步）';
         hint.hidden = false;
       }
