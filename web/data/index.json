@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "issues": [
+    {
+      "date": "2026-12-16",
+      "title": "Decepticon：让 AI 执行真实杀伤链，而非扫描清单",
+      "oneLiner": "一个面向红队的自主攻击代理，能规划并执行侦察、利用、提权、横向移动到 C2 的完整攻击链，供安全团队在授权范围内验证防御。",
+      "category": "AI · 网络安全 · 红队 · 自主代理",
+      "stars": 15215,
+      "repo": "BitterSecurity/Decepticon",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-15",
       "title": "Hermes Agent：让 AI 自己学会成长，而不是等你调教",

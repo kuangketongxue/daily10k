@@ -1,0 +1,275 @@
+{
+  "date": "2026-12-16",
+  "title": "Decepticon：让 AI 执行真实杀伤链，而非扫描清单",
+  "oneLiner": "一个面向红队的自主攻击代理，能规划并执行侦察、利用、提权、横向移动到 C2 的完整攻击链，供安全团队在授权范围内验证防御。",
+  "category": "AI · 网络安全 · 红队 · 自主代理",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在安全测试中，AI 代理常被质疑为「只会跑 nmap 然后写报告」的演示品。Decepticon 的 README 开篇就回应了这一点：**「The \"AI + hacking\" space is full of demos that run nmap and print a report. That's not what this is.」** 它定位为专业自主红队代理，执行的是真实攻击链——侦察、利用、提权、横向移动、C2——像真实对手那样行动，而非扫描器。"
+        },
+        {
+          "type": "p",
+          "text": "传统自动化测试工具依赖预定义脚本，难以应对复杂环境中的路径变化。Decepticon 通过读取操作计划（OPPLAN），让代理根据目标追求目标，**在攻击过程中动态调整、利用新打开的路径、链式组合技术**，而不是机械地执行检查项。"
+        },
+        {
+          "type": "p",
+          "text": "另一个痛点是交互式工具的使用。真实攻击工具如 `msfconsole`、`sliver-client`、`evil-winrm` 都是交互式的，普通脚本无法处理。Decepticon 在**持久 tmux 会话**中运行每条命令，并自动检测提示符——当工具进入交互提示时，代理能直接发送后续命令，无需变通方案。"
+        },
+        {
+          "type": "p",
+          "text": "安全性是红队工具的核心关切。Decepticon 将所有命令隔离在**专用的 Kali Linux 沙箱**中，位于独立的操作网络（`sandbox-net`），与管理平面（`decepticon-net`）分离，由 LangGraph 通过 Docker socket 驱动沙箱。这种设计让红队操作在受控环境中进行，降低对生产系统的风险。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "自主执行完整攻击链"
+        },
+        {
+          "type": "p",
+          "text": "从侦察到 C2，Decepticon 的 16 个专业代理按杀伤链阶段组织，每个目标都有全新的上下文窗口，避免累积噪音。你只需提供授权目标与交战规则（RoE），代理即可执行。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "经操作员批准的目标与 RoE；可选 Plan 模式下的计划消息"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "完整攻击链的执行结果，包括利用、提权、横向移动与 C2 会话"
+        },
+        {
+          "type": "code",
+          "code": "# 启动核心栈并进入终端 CLI\ndecepticon onboard   # 交互式设置向导（提供商、API 密钥、模型配置）\ndecepticon           # 启动核心服务并进入终端 CLI",
+          "caption": "来源：README「Install」节"
+        },
+        {
+          "type": "sub",
+          "text": "作为编码代理的 MCP 服务器"
+        },
+        {
+          "type": "p",
+          "text": "Decepticon 可以注册为 Claude Code 或 Codex 的 MCP 服务器，让这些编码代理直接调用其红队能力，将安全测试集成到开发工作流中。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "已启动的 Decepticon 实例与编码代理（如 Claude Code 或 Codex）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "通过 MCP 协议暴露的攻击工具与技能，编码代理可自主调用"
+        },
+        {
+          "type": "code",
+          "code": "claude mcp add --scope user decepticon -- decepticon mcp serve\ncodex mcp add decepticon -- decepticon mcp serve",
+          "caption": "来源：README「Use from Claude Code or Codex」节"
+        },
+        {
+          "type": "sub",
+          "text": "作为库集成到自定义编排器"
+        },
+        {
+          "type": "p",
+          "text": "开发者可以通过 pip 安装 SDK，构建自己的产品、研究集成或自定义编排器，复用 Decepticon 的代理工厂、中间件、工具与技能。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "Python 环境与运行中的核心服务（或通过环境变量指向自己的服务）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "可编程的客户端 SDK，用于构建自定义红队代理流程"
+        },
+        {
+          "type": "code",
+          "code": "pip install decepticon              # 核心 SDK\npip install \"decepticon[neo4j]\"   # 加装知识图谱攻击链工具",
+          "caption": "来源：README「Use as a library (pip)」节"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Decepticon 的核心是**双网络架构**：始终在线的管理平面（LiteLLM、PostgreSQL、Skillogy、LangGraph）与沙箱平面贯穿整个交战过程；其他一切按需动态生成——专业工作负载（BloodHound CE、Sliver C2、REA/Ghidra）仅在编排器调用 `ops_start(...)` 时启动。这种设计避免了常驻资源的浪费，同时保持了核心服务的连续性。"
+        },
+        {
+          "type": "p",
+          "text": "网络隔离是安全性的关键。管理平面位于 `decepticon-net`，沙箱、C2 服务器与目标位于 `sandbox-net`。Neo4j 采用双宿主配置，使代理（管理平面）能够持久化从沙箱内写入的发现。所有命令在 Kali Linux 沙箱中执行，由 LangGraph 通过 Docker socket 驱动。"
+        },
+        {
+          "type": "p",
+          "text": "代理层由 **16 个专业代理**组成，按杀伤链阶段组织：编排、侦察、利用、后利用、漏洞研究、领域专家（AD、云、智能合约、逆向、分析师）。每个目标获得全新的上下文窗口，避免跨目标噪音干扰。"
+        },
+        {
+          "type": "p",
+          "text": "模型调用采用**分层、凭据感知的回退链**。你按优先级声明拥有的凭据，Decepticon 在每次调用时构建主→备回退链，确保模型可用性。这种设计让红队操作在模型服务波动时仍能继续。"
+        },
+        {
+          "type": "p",
+          "text": "交互式工具处理是另一核心机制。Decepticon 在**持久 tmux 会话**中运行每条命令，并自动检测提示符。当工具进入交互提示（如 `msfconsole` 或 `sliver-client`），代理能直接发送后续命令，无需变通方案。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装依赖 Docker 与 Docker Compose v2，支持 macOS（Apple Silicon + Intel）、Linux（amd64 + arm64）与 Windows（amd64 + arm64，原生 PowerShell 或 WSL2）。"
+        },
+        {
+          "type": "code",
+          "code": "# macOS / Linux / WSL2\ncurl -fsSL https://decepticon.red/install | bash\ndecepticon onboard   # 交互式设置向导（提供商、API 密钥、模型配置）\ndecepticon           # 启动核心栈并进入终端 CLI",
+          "caption": "来源：README「Install」节"
+        },
+        {
+          "type": "code",
+          "code": "# Windows（PowerShell，原生）\nirm https://decepticon.red/install.ps1 | iex\ndecepticon onboard\ndecepticon",
+          "caption": "来源：README「Install」节"
+        },
+        {
+          "type": "list",
+          "items": [
+            "前置要求：安装 Docker 与 Docker Compose v2；Windows 用户需使用原生 PowerShell 或 WSL2（Ubuntu / Kali）。",
+            "首次运行 `decepticon onboard` 会启动交互式设置向导，配置模型提供商、API 密钥与模型配置。",
+            "默认启动会拉起本地核心服务（LiteLLM、PostgreSQL、Neo4j、Skillogy、LangGraph 与沙箱），专业工作负载（BloodHound CE、Sliver C2、REA/Ghidra）按需启动。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "进入交互式 CLI 后，输入 `/` 可浏览命令，使用方向键选择后按回车执行。Tab 补全选中命令，别名也会在帮助与自动补全中显示。常用命令包括 `/plan`（进入计划模式）、`/mode red` 或 `/mode blue`（切换红队或蓝队调查）、`/sessions` 与 `/resume`（浏览或恢复会话）。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 共 34 个**：截至 2026-12-16，仓库仍有 34 个未关闭的 Issue 与 PR。这意味着项目处于活跃开发期，但部分功能可能尚未稳定，或存在已知问题待修复。所以你要注意：在部署前应检查 [Issues 页面](https://github.com/BitterSecurity/Decepticon/issues) 中是否有影响你使用场景的未解决 bug，并评估修复响应速度。",
+            "**最近提交为 2026-12-15**：项目在一天前仍有代码推送，说明维护活跃。但 README 明确声明「We're porting all of Decepticon to Rust」，同时正在开发 Windows、Linux、macOS 桌面应用。所以你要注意：Python 版本可能进入维护模式，未来功能更新可能优先落在 Rust 重写版本上；若你依赖 Python SDK 的长期稳定性，需关注迁移进度。",
+            "**版本与破坏性变更**：最新 Release 为 v2.2.2（2026-10-28），距今约 1.5 个月。README 提到「The new shortcuts and slash conveniences above describe current main, including unreleased changes. A source merge does not update installed images.」所以你要注意：安装后的镜像不会随源码合并自动更新，升级需手动执行；且 main 分支可能包含未发布变更，直接使用源码可能遇到不稳定行为。",
+            "**安全与合规要求**：README 强调每个 Red 交战需「operator-approved target and RoE」（操作者批准的目标与交战规则），且所有命令在 Kali Linux 沙箱内运行，沙箱与管理工作分离（`sandbox-net` vs `decepticon-net`）。所以你要注意：未获得明确授权便运行此工具可能触犯法律；沙箱隔离并非绝对安全，若沙箱被突破，目标网络可能暴露。",
+            "**商业产品推广**：README 提到「Coming soon: Self-hosted web workspace」，并说明「the web app we used to charge for as a free, self-hosted Docker image」，同时设有 Sponsor 链接。所以你要注意：项目虽为 Apache-2.0 开源，但作者明确在推动 Offensive Vaccine 与商业生态，未来某些功能（如 web workspace 的完整版）可能转向付费或企业版；评估长期依赖时需考虑这一点。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "从 GitHub 同类搜索中，真正与 Decepticon 解决同一类问题（AI 驱动的自主渗透测试/红队代理）的项目为以下两个。其余候选（如 Cybersecurity-Projects 是学习项目集合，NeuroSploit 虽为 AI 渗透框架但星数较低且最近推送稍旧）不满足同类或成熟度要求，故不列入。"
+        },
+        {
+          "type": "kv",
+          "k": "候选一：usestrix/strix",
+          "v": "仓库：[仓库首页](https://github.com/usestrix/strix) | 星数：80553 | 许可证：Apache-2.0 | 最近推送：2026-12-15 | 适用场景：需要更成熟、社区更大、持续活跃的 AI 渗透测试工具，且接受其「find and fix vulnerabilities」的定位（更偏向漏洞发现与修复，而非完整红队链）。"
+        },
+        {
+          "type": "kv",
+          "k": "候选二：0x4m4/hexstrike-ai",
+          "v": "仓库：[仓库首页](https://github.com/0x4m4/hexstrike-ai) | 星数：14495 | 许可证：MIT | 最近推送：2026-08-03 | 适用场景：需要将 AI 代理（Claude、GPT、Copilot 等）与 150+ 安全工具桥接，用于自动化漏洞发现与赏金自动化；但最近推送距今约 4 个月，活跃度低于 Decepticon。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：若你需要一个**完整自主红队代理**，能执行侦察、利用、提权、横向移动、C2 等真实攻击链，且接受较新项目与 Python 版本，选 **Decepticon**；若你更看重**社区规模与长期维护稳定性**，选 **strix**；若你的核心需求是**将 LLM 代理接入现有工具集进行漏洞赏金**，选 **hexstrike-ai**。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**红队与渗透测试团队**：需要执行真实攻击链（而非仅扫描）并具备明确 RoE 授权，Decepticon 的 16 个专业代理、交互式 shell 处理（tmux 会话）与沙箱隔离设计直接匹配此类工作流。",
+            "**安全研究机构**：关注 AI 驱动攻击的防御对策（Offensive Vaccine 方向），且愿意投入时间配置多模型提供商与 Docker 环境，以复现其 98.08% 的 XBOW 基准通过率。",
+            "**开发者与集成方**：需要将自主代理嵌入自有产品（通过 pip SDK 或 MCP 服务器接入 Claude Code/Codex），并接受其客户端 SDK 架构（LLM 调用与沙箱执行通过 HTTP 路由到运行时服务）。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**无授权或未建立 RoE 流程的个人**：项目明确要求操作者批准目标与交战规则，未经授权使用可能触犯法律，且沙箱隔离不能替代法律合规。",
+            "**需要零外部依赖的轻量扫描场景**：Decepticon 依赖 Docker Compose、LiteLLM、PostgreSQL、Neo4j、LangGraph 等全套服务，启动成本高；若仅需快速 nmap 或漏洞扫描，更简单的工具更合适。",
+            "**追求长期 API 稳定性的企业**：项目正进行 Rust 移植与桌面应用开发，且 main 分支包含未发布变更；若你无法接受频繁升级与潜在破坏性变更，应等待 Rust 版本稳定或选择更成熟项目（如 strix）。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/BitterSecurity/Decepticon) — 项目描述、星数、许可证、语言、创建与最近推送日期",
+            "[README](https://github.com/BitterSecurity/Decepticon/blob/main/README.md) — 安装命令、CLI 参考、架构说明、基准数据、项目状态声明",
+            "[Releases 页面](https://github.com/BitterSecurity/Decepticon/releases) — 最新版本 v2.2.2 及发布日期",
+            "[Issues 页面](https://github.com/BitterSecurity/Decepticon/issues) — 未关闭 Issue 与 PR 数量（34）",
+            "[项目主页](https://decepticon.red) — 交互式预览与安装脚本来源",
+            "[strix 仓库首页](https://github.com/usestrix/strix) — 替代方案对比数据",
+            "[hexstrike-ai 仓库首页](https://github.com/0x4m4/hexstrike-ai) — 替代方案对比数据"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-16。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "BitterSecurity/Decepticon",
+    "stars": 15215,
+    "language": "Python",
+    "license": "Apache-2.0",
+    "lastCommit": "2026-12-15",
+    "openIssues": 34,
+    "version": "v2.2.2",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1689,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2341,
+    "codeBlocks": 5,
+    "minutes": 9.6,
+    "asOf": "2026-12-16"
+  }
+}
