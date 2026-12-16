@@ -1,0 +1,306 @@
+{
+  "date": "2026-12-17",
+  "title": "claude-code-best-practice：从「vibe coding」到「agentic engineering」的实战手册",
+  "oneLiner": "一份面向 Claude Code 用户的工程化实践指南，覆盖子代理、命令、技能、钩子、MCP 等核心机制，用可运行的配置和示例推动 AI 编程从直觉驱动走向可维护的工程体系。",
+  "category": "AI 编程工具 · Agentic Engineering · Claude Code",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "很多开发者接触 Claude Code 后，停留在「在终端里问一句、拿到一段代码」的直觉使用阶段。这种模式被称为 **vibe coding**：它能快速产出，但缺乏结构，一旦任务变复杂——比如要改一个跨模块的重构、给整个仓库补测试、让多个代理协作——就难以复用和验证。"
+        },
+        {
+          "type": "p",
+          "text": "这个仓库要解决的问题，就是把 Claude Code 的使用方式从「一次性对话」升级为「可编排的工程能力」。它用一句话点明目标：**「from vibe coding to agentic engineering - practice makes claude perfect」**，即通过实践，让 Claude Code 成为可被设计、可被组合、可被纳入团队流程的工程组件。"
+        },
+        {
+          "type": "p",
+          "text": "仓库的核心主张不是「AI 会写代码」，而是「AI 写代码的方式可以被工程化」。它把 Claude Code 的能力拆成若干可独立管理的模块，每个模块都给出最佳实践文档和一份实际落地配置，让读者能对照自己的项目逐步改造。"
+        },
+        {
+          "type": "quote",
+          "text": "from vibe coding to agentic engineering - practice makes claude perfect"
+        },
+        {
+          "type": "p",
+          "text": "截至本次抓取，该仓库在 GitHub 上获得 **70,930 颗星**、7,006 次 fork，今日新增 899 星，位列 GitHub Trending 日榜第 4。这个热度说明「如何规范地使用 AI 编程工具」已是开发者社区的普遍焦虑，而不仅是个别团队的内部经验。"
+        },
+        {
+          "type": "p",
+          "text": "仓库创建于 2025-10-31，最近一次推送是 2026-12-16，持续高频更新。它没有正式 Release，也不以版本号管理，而是以文档和配置的持续演进为形态——这与「实践指南」的定位一致。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：把 Claude Code 的扩展点变成团队资产"
+        },
+        {
+          "type": "p",
+          "text": "Claude Code 提供了子代理、命令、技能、钩子、MCP 服务器、插件等扩展机制。这个仓库为每一类机制都准备了「最佳实践」和「已实现」两份文档，并给出可复制的文件位置。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "一个想规范使用 Claude Code 的仓库；按文档把配置放进 `.claude/` 目录"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "可复用的子代理（`.claude/agents/<name>.md`）、自定义斜杠命令（`.claude/commands/<name>.md`）、技能（`.claude/skills/<name>/SKILL.md`）"
+        },
+        {
+          "type": "code",
+          "code": "claude\n> /code-review ultra\n> claude ultrareview [target]",
+          "caption": "来源：README「Hot」板块的 Ultrareview 条目"
+        },
+        {
+          "type": "p",
+          "text": "例如，团队可以把常用的代码评审流程封装成 `/code-review ultra` 命令，让每个成员用同一套标准触发审查，而不是各自口头描述需求。"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：用工作流编排多代理协作"
+        },
+        {
+          "type": "p",
+          "text": "仓库专门设有「Orchestration Workflow」板块，以 `.claude/commands/weather-orchestrator.md` 为例，演示如何让一个主命令协调多个子代理完成复杂任务。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "一个需要多步骤、多角色协作的任务描述"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "一个可重复执行的工作流入口，内部按序调用不同代理，而非一次对话到底"
+        },
+        {
+          "type": "p",
+          "text": "这种编排方式的价值在于：任务被拆成可独立测试、独立重试的步骤，任何一个环节失败都能定位到具体代理，而不是把整个任务重新跑一遍。"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：把 AI 接入现有工程流程"
+        },
+        {
+          "type": "p",
+          "text": "仓库覆盖了钩子、MCP 服务器、GitHub Actions、设置与权限、状态栏、会话与上下文管理等环节，基本对应 Claude Code 能触及的每个工程接口。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "现有的 CI、代码评审、通知或权限策略"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "与这些流程衔接的配置示例，例如 `.github/workflows/` 下的 GitHub Actions、`.claude/settings.json` 里的权限与模型配置、`.mcp.json` 里的 MCP 服务器声明"
+        },
+        {
+          "type": "code",
+          "code": "{\n  \"permissions\": { ... },\n  \"model\": \"...\",\n  \"statusLine\": { ... }\n}",
+          "caption": "来源：README「CONCEPTS」板块的 Settings 条目（`.claude/settings.json`）"
+        },
+        {
+          "type": "p",
+          "text": "对团队而言，这意味着 AI 不再只是个人的终端玩具，而能进入代码评审、CI 门禁、权限管控等既有流程，成为可审计的一环。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "仓库本身不是一份抽象的方法论文档，而是一个「可运行的实践样本」。它把 Claude Code 的官方扩展点逐一映射到仓库内的真实文件，形成一张概念到落地的对照表。"
+        },
+        {
+          "type": "p",
+          "text": "核心结构是 **「最佳实践 + 已实现」的双轨模式**：`best-practice/` 目录存放某一机制的设计原则，`implementation/` 目录存放该原则在本仓库中的实际配置。读者可以先读原则，再看实现，最后把实现搬回自己的项目。"
+        },
+        {
+          "type": "p",
+          "text": "以子代理为例：`best-practice/claude-subagents.md` 说明子代理应如何定义角色、约束上下文、明确职责；`implementation/claude-subagents-implementation.md` 展示 `.claude/agents/<name>.md` 里的真实写法。命令、技能、钩子、MCP、设置、状态栏、内存等机制均遵循同一模式。"
+        },
+        {
+          "type": "p",
+          "text": "仓库还维护了一份「Hot」板块，追踪 Claude Code 较新或实验性的能力，例如 Ultrareview、Devcontainers、Channels、Auto Mode、Agent Teams 等。每一项都标注了官方文档链接和（若有）仓库内的实践文档，帮助读者判断哪些新特性值得引入。"
+        },
+        {
+          "type": "p",
+          "text": "在编排层面，仓库用 `.claude/commands/weather-orchestrator.md` 作为工作流示例，展示如何在一个命令内协调多个代理。这与官方「Common Workflows」文档对应，但提供了可运行的本地样例。"
+        },
+        {
+          "type": "p",
+          "text": "值得注意的机制还有 **Ralph Wiggum Loop**：一个插件形态的自我进化循环，仓库不仅给出最佳实践链接，还提供了已实现的 `ralph-wiggum-self-evolving-loop` 仓库链接，说明它不满足于描述概念，而是持续产出可复用的实体。"
+        },
+        {
+          "type": "p",
+          "text": "仓库用徽章体系标注每个条目的属性：`Agents`、`Commands`、`Skills` 三类徽章分别对应子代理、命令、技能，读者扫一眼就能判断某条内容属于哪类扩展点，从而快速定位到自己的需求。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "这个仓库不需要安装，因为它本身就是一份文档与配置的集合。上手方式是把仓库克隆下来，对照 `best-practice/` 与 `implementation/` 两个目录，把需要的配置复制到自己的 `.claude/` 目录中。"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/shanraisshan/claude-code-best-practice.git\ncd claude-code-best-practice\nls best-practice/ implementation/",
+          "caption": "来源：仓库主页 README 中的目录结构"
+        },
+        {
+          "type": "p",
+          "text": "克隆后，建议先看 README 顶部的「CONCEPTS」表格，它列出了所有扩展点及其在仓库内的位置。找到你需要的机制，再打开对应的最佳实践文档和实现文档。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "复制配置前，先确认本地的 Claude Code 版本支持对应机制，例如 Ultrareview 标注为 beta，Agent Teams 需要特定环境变量。",
+            "`.claude/settings.json` 涉及权限与模型配置，合并时要保留项目已有的设置，不要整体覆盖。",
+            "仓库没有正式 Release，内容随 Claude Code 官方文档变化而更新，建议定期拉取最新提交，避免长期使用过时的实践。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "如果只想快速体验某个能力，可以优先尝试「Hot」板块中标注了「Implemented」的条目，例如 `/code-review ultra` 或 Ralph Wiggum Loop，它们已有可运行的配置，不需要从零搭建。"
+        },
+        {
+          "type": "p",
+          "text": "遇到问题或想讨论实践细节，可以到仓库的 Issues 页面（https://github.com/shanraisshan/claude-code-best-practice/issues）查看或提交。目前有 59 个未关闭的 Issue 与 PR，说明社区仍在持续打磨这些实践。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 59 个，仓库最近推送为 2026-12-16，说明维护者仍在处理反馈，但积压量不小。所以你要注意：提交问题后可能等待较长时间才有回应，重要 bug 或建议建议直接提 PR 并附上复现步骤。",
+            "仓库没有正式 Release（Releases 页面为空），所有内容以 main 分支的提交为准。所以你要注意：无法通过版本号锁定某个快照，团队若要采用，建议 fork 并固定 commit。",
+            "README 中多处标注 beta 功能（如 Ultrareview、Channels、Agent Teams、Agent View），这些特性依赖 Claude Code 的官方实验开关，可能随上游版本变化而失效。所以你要注意：生产环境启用前先验证对应 CLI 标志在当前 Claude Code 版本下仍可用。",
+            "仓库由个人维护（主页指向 LinkedIn 个人资料），且 README 顶部有 Disrupt.com 与 Articos 的赞助标识，属于借开源内容推广商业产品的模式。所以你要注意：对其中推荐的第三方服务（如 Disrupt、Articos）保持独立判断，不要因仓库热度而默认其可信。",
+            "README 未列出明确的安全要求或沙箱配置说明，但涉及 MCP 服务器、Hooks、权限设置等敏感配置。所以你要注意：在克隆仓库后先审查 `.claude/settings.json` 与 `.mcp.json` 中的权限和端点，再决定是否直接采用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "modu-ai/moai-adk（★1277，Apache-2.0，Rust，最近推送 2026-12-16）"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "需要将 Claude Code 的 plan → implement → verify → review 流程封装为可重复执行的开发套件，并希望用单一 Rust 二进制在 macOS、Linux、Windows 上运行。"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "shanraisshan/codex-cli-best-practice（★1057，MIT，Python，最近推送 2026-11-23）"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "团队同时使用 OpenAI Codex CLI 与 Claude Code，需要一套覆盖 Codex 的实践清单，但该仓库更偏向 Codex 而非 Claude Code。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：若你的目标是获得可执行的 agentic 开发流程编排（含独立评审与并行 worktree），选 moai-adk；若你只需要 Claude Code 的实践参考与配置模板，选本项目；若主力工具是 Codex CLI，则选 codex-cli-best-practice。其余候选（claude-code-hooks 仅 577 星且 2026-06 后无推送，Mysti 聚焦 VS Code 插件而非 Claude Code 实践）不构成同类替代。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "正在用 Claude Code 且想系统化配置 Subagents、Commands、Skills、Hooks、MCP 的团队——README 的 CONCEPTS 表覆盖了这些核心组件，并附有 best-practice 与 implementation 两套文档。",
+            "需要快速搭建 Claude Code 工程骨架的开发者——仓库提供 `.claude/` 下的实际配置示例，可直接复制后按需调整。",
+            "关注 Claude Code 官方新特性（如 Auto Mode、Agent Teams、Channels）的早期采用者——README 的 Hot 区持续跟踪 beta 功能并给出官方文档链接。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要稳定版本号或正式 Release 的企业——本项目无任何 Release，无法做依赖锁定或变更审计。",
+            "对上游 Claude Code 版本有严格兼容性要求的团队——大量 beta 功能依赖实验标志，上游一旦调整可能直接失效。",
+            "希望获得官方支持或商业保障的组织——仓库为个人维护，且未披露维护频率承诺，Issue 积压 59 项也说明响应速度有限。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/shanraisshan/claude-code-best-practice)",
+            "[README](https://github.com/shanraisshan/claude-code-best-practice#readme)",
+            "[Issues 页面](https://github.com/shanraisshan/claude-code-best-practice/issues)",
+            "[Releases 页面](https://github.com/shanraisshan/claude-code-best-practice/releases)",
+            "[项目主页](https://linkedin.com/in/shanraisshan)",
+            "[替代候选 moai-adk 仓库](https://github.com/modu-ai/moai-adk)",
+            "[替代候选 codex-cli-best-practice 仓库](https://github.com/shanraisshan/codex-cli-best-practice)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-17。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "shanraisshan/claude-code-best-practice",
+    "stars": 70930,
+    "language": "HTML",
+    "license": "MIT",
+    "lastCommit": "2026-12-16",
+    "openIssues": 59,
+    "trending": {
+      "window": "日榜",
+      "rank": 4,
+      "gained": 899,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2358,
+    "codeBlocks": 3,
+    "minutes": 8.1,
+    "asOf": "2026-12-17"
+  }
+}

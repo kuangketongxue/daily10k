@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "issues": [
+    {
+      "date": "2026-12-17",
+      "title": "claude-code-best-practice：从「vibe coding」到「agentic engineering」的实战手册",
+      "oneLiner": "一份面向 Claude Code 用户的工程化实践指南，覆盖子代理、命令、技能、钩子、MCP 等核心机制，用可运行的配置和示例推动 AI 编程从直觉驱动走向可维护的工程体系。",
+      "category": "AI 编程工具 · Agentic Engineering · Claude Code",
+      "stars": 70930,
+      "repo": "shanraisshan/claude-code-best-practice",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-16",
       "title": "Decepticon：让 AI 执行真实杀伤链，而非扫描清单",
