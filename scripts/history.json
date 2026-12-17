@@ -56,5 +56,6 @@
   "tt-a1i/archify",
   "NousResearch/hermes-agent",
   "BitterSecurity/Decepticon",
-  "shanraisshan/claude-code-best-practice"
+  "shanraisshan/claude-code-best-practice",
+  "openai/plugins"
 ]

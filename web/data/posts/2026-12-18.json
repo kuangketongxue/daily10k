@@ -1,0 +1,262 @@
+{
+  "date": "2026-12-18",
+  "title": "openai/plugins：让 Codex 学会用工具，而不是只会聊天",
+  "oneLiner": "OpenAI 官方维护的 Codex 插件示例仓库，提供 manifest、skills、MCP 等标准，让 AI 代理能安全调用外部工具与工作流。",
+  "category": "AI 代理 · 插件标准 · 开发工具",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "大模型对话能力再强，也无法直接操作 Figma 画布、读取 Notion 页面、编译 SwiftUI 工程或执行一次 Netlify 部署。开发者过去只能把工具能力硬编码进提示词，或为每个工具单独写胶水代码，导致代理行为不可复用、不可审计。"
+        },
+        {
+          "type": "p",
+          "text": "openai/plugins 给出的是**标准化的插件外壳**：每个插件拥有一个必需的 `.codex-plugin/plugin.json` 清单，并可选携带 `skills/`、`.app.json`、`.mcp.json`、插件级 `agents/`、`commands/`、`hooks.json`、`assets/` 等配套面。Codex 依据清单发现插件能力，再按需装载，而不是把全部工具塞进上下文。"
+        },
+        {
+          "type": "quote",
+          "text": "Each plugin lives under `plugins/<name>/` with a required `.codex-plugin/plugin.json` manifest and optional companion surfaces such as `skills/`, `.app.json`, `.mcp.json`, plugin-level `agents/`, `commands/`, `hooks.json`, `assets/`, and other supporting files."
+        },
+        {
+          "type": "p",
+          "text": "这种设计把「模型知道有什么工具」和「模型怎么调用工具」分开：清单负责声明，配套面负责实现。代理不再需要猜工具是否存在，也不需要在一次会话里反复加载全部工具定义，从而降低 token 消耗并提升调用成功率。"
+        },
+        {
+          "type": "p",
+          "text": "仓库同时提供**默认市场**（`.agents/plugins/marketplace.json`）与 **API key 登录用户的独立市场**（`.agents/plugins/api_marketplace.json`）。这意味着插件发现机制对本地开发者和云端 API 用户是分离的，避免权限混淆，也方便企业私有化部署时只暴露白名单插件。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "设计协作：从 Figma 设计稿直接生成前端代码"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "Figma 文件链接、设计 token 或组件选择指令"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "可运行的 React/Vue 组件、设计系统规则建议、代码与设计差异检查结果"
+        },
+        {
+          "type": "p",
+          "text": "`plugins/figma` 是仓库中标注的「更丰富示例」之首，覆盖 `use_figma`、Code to Canvas、Code Connect 与设计系统规则。它把设计稿当作数据源，而不是让开发者手动量尺寸。"
+        },
+        {
+          "type": "code",
+          "code": "# 从 README 中提取的插件目录结构示例\nplugins/figma/\n  .codex-plugin/plugin.json\n  skills/\n  .app.json\n  .mcp.json",
+          "caption": "来源：README「Highlighted richer examples」与目录结构说明"
+        },
+        {
+          "type": "sub",
+          "text": "知识管理：让代理替你整理会议纪要与研究笔记"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "Notion 页面 ID、会议录音转写文本或研究主题"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "结构化会议纪要、行动项列表、知识库条目、相关页面链接"
+        },
+        {
+          "type": "p",
+          "text": "`plugins/notion` 专注于规划、研究、会议与知识捕获四类任务。它把 Notion 当作代理的长期记忆层，让 Codex 在多次会话间保留项目上下文，而不是每次从零开始。"
+        },
+        {
+          "type": "sub",
+          "text": "应用构建：从 Web 到原生 iOS/macOS 的完整工作流"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "需求描述、目标平台、现有代码仓库路径"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "部署配置、UI 实现、支付与数据库接入方案、构建/运行/调试命令、打包指南"
+        },
+        {
+          "type": "p",
+          "text": "仓库同时收录 `build-ios-apps`、`build-macos-apps`、`build-web-apps` 与 `expo` 四个构建类插件。它们把平台特有的坑（如 SwiftUI 生命周期、EAS 构建、Netlify 部署）封装成可复用的 skill，代理不必在每次对话中重新学习。"
+        },
+        {
+          "type": "code",
+          "code": "# README 中列出的构建类插件目录\nplugins/build-ios-apps/\nplugins/build-macos-apps/\nplugins/build-web-apps/\nplugins/expo/",
+          "caption": "来源：README「Highlighted richer examples」"
+        },
+        {
+          "type": "sub",
+          "text": "媒体与演示：视频渲染与幻灯片生成"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "脚本大纲、素材路径、输出格式要求"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "Remotion 渲染任务、Google Slides 演示文稿、Netlify 部署链接"
+        },
+        {
+          "type": "p",
+          "text": "`plugins/remotion` 与 `plugins/google-slides` 展示了如何把媒体生成能力包装成插件。这类插件通常依赖 MCP 或公开 API，插件清单负责声明依赖，避免代理在运行时才发现缺库。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "核心机制可以概括为「**一个清单，多张面孔**」。每个插件目录下必须有 `.codex-plugin/plugin.json`，它声明插件的身份、入口与权限。其余目录（`skills/`、`commands/`、`agents/`、`hooks.json`、`assets/`）都是可选面孔，按需加载。"
+        },
+        {
+          "type": "p",
+          "text": "这种结构与 VS Code 的 `package.json` 或 Homebrew 的 formula 类似：一个元数据文件决定整个包的发现方式。但 Codex 的插件清单更进一步，允许同一插件同时暴露 **MCP 服务器**（`.mcp.json`）、**应用配置**（`.app.json`）与 **技能文件**（`skills/`）。MCP 负责协议级工具调用，skills 负责自然语言指令示例，二者互补。"
+        },
+        {
+          "type": "p",
+          "text": "仓库的目录结构本身也是规范的一部分。`plugins/<name>/` 是固定根，`marketplace.json` 位于 `.agents/plugins/` 下，指向标准 `plugins/` 目录。API key 用户使用独立的 `api_marketplace.json`，说明插件发现逻辑对本地 CLI 与云端 API 做了隔离。"
+        },
+        {
+          "type": "p",
+          "text": "从示例插件的构成看，`figma` 与 `notion` 这类外部服务插件同时携带 `.mcp.json` 与 `skills/`，而 `build-ios-apps` 这类纯本地工作流插件更依赖 `commands/` 与 `hooks.json`。这暗示插件的「面孔」不是装饰，而是按能力类型选择：外部 API 走 MCP，本地命令走 commands，生命周期钩子走 hooks。"
+        },
+        {
+          "type": "p",
+          "text": "仓库还包含 `netlify`、`remotion`、`google-slides` 等「额外公开 skill 与 MCP 支持的插件包」，说明同一插件可以同时提供多种集成面，且这些面在市场上可被独立发现。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "由于仓库没有正式 Release，也没有声明许可证，安装方式以源码克隆与本地市场注册为主。官方未提供 npm 包或 Homebrew formula，因此最稳妥的路径是直接 clone 仓库，再把插件目录加入 Codex 的市场配置。"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/openai/plugins.git\ncd plugins\n# 查看默认市场指向的标准插件目录\ncat .agents/plugins/marketplace.json",
+          "caption": "来源：README「The default marketplace lives at `.agents/plugins/marketplace.json`」"
+        },
+        {
+          "type": "p",
+          "text": "最小示例：以 `plugins/figma` 为例，确认该目录下存在 `.codex-plugin/plugin.json`，然后在 Codex 中启用该插件，即可在对话中调用 `use_figma` 技能。"
+        },
+        {
+          "type": "code",
+          "code": "ls plugins/figma/.codex-plugin/plugin.json\n# 若存在，则插件清单有效\ncat plugins/figma/.codex-plugin/plugin.json",
+          "caption": "来源：README「Each plugin lives under `plugins/<name>/` with a required `.codex-plugin/plugin.json` manifest」"
+        },
+        {
+          "type": "list",
+          "items": [
+            "仓库未声明许可证，生产环境使用前需自行确认授权条款；官方未披露具体协议。",
+            "最新 Release 不存在，版本追踪只能依赖 git commit；建议锁定 commit hash 以保证可复现性。",
+            "API key 登录用户使用独立市场文件 `api_marketplace.json`，本地开发与云端配置不要混用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 100 个。对一个 2026-03-04 才创建、至今不足一年的仓库来说，这个数字意味着维护压力不低，且没有任何正式 Release 来标记稳定版本。所以你要注意：社区反馈可能长期停留在「等待处理」状态，遇到问题别指望快速修复。",
+            "最近一次推送是 2026-12-14，距离材料截止日 2026-12-18 仅 4 天，说明仓库仍在活跃维护。但活跃不等于稳定——没有 Release、没有版本号，所有内容都处于「随时可变」状态。所以你要注意：生产环境直接依赖这个仓库的某个插件，可能因一次提交就出现行为变化。",
+            "README 明确说明这是「curated collection of Codex plugin examples」——即示例集合，不是发布渠道。所有插件都依赖 `.codex-plugin/plugin.json` 清单和可选配套文件，结构一旦调整，你的本地配置就要跟着改。所以你要注意：把它当参考模板而非稳定依赖。",
+            "许可证字段为「未声明」。这意味着你无法确认这些示例代码的再分发、修改和商用条款。所以你要注意：不要直接复制插件代码进你自己的商业产品，除非你单独向 OpenAI 确认授权。",
+            "仓库没有项目主页、没有话题标签，也没有正式 Release。结合「未声明许可证」和「示例集合」的定位，它更像是 OpenAI 用来推广 Codex 生态的展示窗口，而非一个面向生产环境的开源产品。所以你要注意：不要因为星数高就默认它适合生产使用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "按 GitHub 同类话题搜索暂未找到成熟的同类项目。openai/plugins 的定位是「Codex 插件示例集合」，而非一个独立工具库或框架；目前没有其他仓库以同样的方式维护 Codex 插件示例。"
+        },
+        {
+          "type": "p",
+          "text": "如果你的目标是学习 Codex 插件的标准结构和配置方式，本项目是当前唯一官方维护的示例集合，直接使用即可。如果你需要的是可直接部署的插件实现（例如 Figma 或 Notion 集成），可以基于本仓库的示例自行封装，但需自行处理许可证与稳定性问题。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "正在评估 Codex 插件生态、需要一份官方示例来理解 `.codex-plugin/plugin.json` 清单和目录结构的开发者。",
+            "需要参考 Figma、Notion、iOS/Android/Web 构建等具体场景的插件实现思路，并愿意自行适配的开发者。",
+            "已经使用 Codex 且希望从官方渠道获取插件配置模板的团队。"
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要稳定版本号、正式 Release 和明确许可证才能引入生产依赖的团队——本项目三项均不满足。",
+            "期望通过 GitHub Issues 获得及时维护支持的开发者——100 个未关闭条目表明响应速度无法保证。",
+            "需要把插件代码直接嵌入商业产品并再分发的团队——「未声明许可证」使法律风险不可控。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/openai/plugins)",
+            "[README](https://github.com/openai/plugins)",
+            "[Issues 页面](https://github.com/openai/plugins/issues)",
+            "[Releases 页面](https://github.com/openai/plugins/releases)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-18。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "openai/plugins",
+    "stars": 10980,
+    "language": "JavaScript",
+    "lastCommit": "2026-12-14",
+    "openIssues": 100,
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1238,
+      "unit": "今日"
+    }
+  },
+  "stats": {
+    "chars": 2002,
+    "codeBlocks": 4,
+    "minutes": 8,
+    "asOf": "2026-12-18"
+  }
+}

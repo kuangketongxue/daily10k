@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "issues": [
+    {
+      "date": "2026-12-18",
+      "title": "openai/plugins：让 Codex 学会用工具，而不是只会聊天",
+      "oneLiner": "OpenAI 官方维护的 Codex 插件示例仓库，提供 manifest、skills、MCP 等标准，让 AI 代理能安全调用外部工具与工作流。",
+      "category": "AI 代理 · 插件标准 · 开发工具",
+      "stars": 10980,
+      "repo": "openai/plugins",
+      "lenses": []
+    },
     {
       "date": "2026-12-17",
       "title": "claude-code-best-practice：从「vibe coding」到「agentic engineering」的实战手册",
