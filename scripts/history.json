@@ -57,5 +57,6 @@
   "NousResearch/hermes-agent",
   "BitterSecurity/Decepticon",
   "shanraisshan/claude-code-best-practice",
-  "openai/plugins"
+  "openai/plugins",
+  "Ray-lea/Argus"
 ]

@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "issues": [
+    {
+      "date": "2026-12-19",
+      "title": "Argus：让 Windows 任务管理器快 4 倍，还能回看 30 天历史",
+      "oneLiner": "用 Rust 与 GPUI 重写的 Windows 任务管理器，冷启动 739ms，支持 30 天历史回溯、文件占用排查与 AI 只读查询。",
+      "category": "系统工具 · 任务管理器 · Windows · Rust",
+      "stars": 25798,
+      "repo": "Ray-lea/Argus",
+      "lenses": []
+    },
     {
       "date": "2026-12-18",
       "title": "openai/plugins：让 Codex 学会用工具，而不是只会聊天",
