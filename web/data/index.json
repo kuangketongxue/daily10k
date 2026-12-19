@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "issues": [
+    {
+      "date": "2026-12-20",
+      "title": "anarlog：本地优先的 AI 会议笔记，不派机器人进会",
+      "oneLiner": "开源、本地的 AI 会议笔记工具，用设备音频转录并存入本地 SQLite，支持自带模型或 API 密钥，替代 Granola。",
+      "category": "AI 会议笔记 · 本地优先 · 开源 · Rust",
+      "stars": 10963,
+      "repo": "fastrepl/anarlog",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-19",
       "title": "Argus：让 Windows 任务管理器快 4 倍，还能回看 30 天历史",

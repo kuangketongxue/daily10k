@@ -1,0 +1,254 @@
+{
+  "date": "2026-12-20",
+  "title": "anarlog：本地优先的 AI 会议笔记，不派机器人进会",
+  "oneLiner": "开源、本地的 AI 会议笔记工具，用设备音频转录并存入本地 SQLite，支持自带模型或 API 密钥，替代 Granola。",
+  "category": "AI 会议笔记 · 本地优先 · 开源 · Rust",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "会议记笔记，历来是个两难：要么自己边听边敲，漏掉讨论；要么让 AI 机器人进会，但参会者名单里多出一个陌生名字，隐私和信任都成问题。anarlog 的解法是绕过机器人——它直接捕获你设备的音频，在本地完成转录和存储。"
+        },
+        {
+          "type": "quote",
+          "text": "It takes notes in your meetings without sending a bot to join the call: it listens to your device audio, can transcribe on your machine, and keeps your notes in a local SQLite database."
+        },
+        {
+          "type": "p",
+          "text": "对开发者、咨询顾问、产品经理这类高频开会又在意数据边界的群体，这意味着三件事：第一，会议记录不会离开你的电脑（除非你主动开启云端同步）；第二，不需要给第三方会议机器人开通账号或授予日历权限；第三，笔记和转录都是可读的本地文件，随时可以导出 Markdown。"
+        },
+        {
+          "type": "p",
+          "text": "与 Granola 和 Otter 相比，anarlog 的差异是结构性的：Granola 的笔记存在其 AWS 账户里，Otter 的笔记存在其 AWS 工作区，而 anarlog 的笔记存在本地 SQLite。README 用一张表直接对比了三者在「会议数据存哪里」「转录和 AI 在哪里跑」「源码是否可见」三个维度上的选择。"
+        },
+        {
+          "type": "p",
+          "text": "当然，anarlog 也承认自己并非在所有维度领先。README 明确写道，Otter Notetaker 可以参加你错过的会议，Granola 提供托管工作区，两者都有 SOC 2 Type II 报告；anarlog 不声称拥有 SOC 2、ISO 27001 或 HIPAA 认证，其可选的云服务运行在美国。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：私人会议的全本地记录与总结"
+        },
+        {
+          "type": "p",
+          "text": "打开应用，它会监听设备音频，实时转录（在受支持的 Apple Silicon Mac 上）或批量转录（其他平台）。会议结束后，你可以直接向本地模型提问，让它总结行动项或提取决定。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一段会议录音（或让应用直接捕获）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "本地 SQLite 中的转录文本、可导出的 Markdown 笔记，以及基于本地模型生成的摘要"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：自带模型或 API 密钥，不绑定供应商"
+        },
+        {
+          "type": "p",
+          "text": "anarlog 支持 BYOK（自带密钥），也支持任何 OpenAI 兼容的本地服务器。你可以用 Ollama 或 LM Studio 在本地跑摘要和对话，也可以接自己的云端 API。README 明确说，如果登录的聊天启用了网页搜索，搜索查询会发送到 Anarlog 的托管服务——这是唯一需要留意的数据出口。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "Ollama 或 LM Studio 的本地地址，或一个 API 密钥"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "完全在本机运行的摘要与聊天，不经过 Anarlog 服务器（除非启用网页搜索）"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：把会议笔记变成可查询的资产"
+        },
+        {
+          "type": "p",
+          "text": "因为笔记存在本地 SQLite，你可以用任何 SQL 工具或脚本查询历史会议，也可以导出 Markdown 进入自己的知识库。README 特别强调「你的数据，用一种你能读懂的格式保存」。"
+        },
+        {
+          "type": "code",
+          "code": "# macOS 15 或更高版本\nbrew install --cask anarlog\n\n# Debian / Ubuntu（APT 仓库）\nsudo install -d -m 0755 /etc/apt/keyrings\ncurl -fsSL https://anarlog.so/apt/anarlog-archive-keyring.asc \\\n  | sudo tee /etc/apt/keyrings/anarlog.asc > /dev/null\nsudo chmod a+r /etc/apt/keyrings/anarlog.asc\nsudo tee /etc/apt/sources.list.d/anarlog.sources > /dev/null <<'EOF'\nTypes: deb\nURIs: https://anarlog.so/apt\nSuites: stable\nComponents: main\nSigned-By: /etc/apt/keyrings/anarlog.asc\nEOF\nsudo apt update && sudo apt install anarlog",
+          "caption": "来源：README「Install」与「APT repository」"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "anarlog 的架构可以概括为「设备捕获、本地存储、可选云端」三层。音频捕获和录音发生在你的设备上；转录可以在设备上用内置模型（Apple Silicon 上的 Soniqo 或 Apple Speech 实时转录，其他平台用 Whisper 批量转录），也可以交给本地服务器或你选的供应商；笔记和转录存储在本地 SQLite 加本地文件。"
+        },
+        {
+          "type": "p",
+          "text": "2.0 版本做了一次重大重构：把原来的 Tauri 和系统 WebView 外壳替换为基于 GPUI 的原生 Rust UI。README 给出的 macOS 对比数据是：冷启动（5000 条笔记列表）从 4404.8 毫秒降到 248.7 毫秒，空闲内存（窗口可见）从 985.1 MiB 降到 52.2 MiB。"
+        },
+        {
+          "type": "p",
+          "text": "这种「本地优先」的设计决定了它的隐私边界：本地录音和笔记不需要账户；托管 AI、加密的 CloudSync 和分享是 Pro 功能，CloudSync 默认开启但可以在「Settings → Sync」关闭。代码是 MIT 许可，你可以 fork、审计或自行构建。"
+        },
+        {
+          "type": "p",
+          "text": "需要留意的是硬件门槛。实时设备端转录需要受支持的 Apple Silicon Mac；内置 Whisper 模型在 Apple Silicon、Windows 和 Linux 上以批量方式转录（x86-64 需要 CPU 支持 AVX2、FMA、F16C 和 BMI2）；Intel Mac 则需要本地转录服务器或自选供应商。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装路径取决于平台。macOS 15 及以上可以用 Homebrew 或 DMG；Linux 有 APT 仓库、AppImage 和 .deb；Windows x64 有安装包和 Microsoft Store 版本。每个发布版本都附带 SHA-256 校验和。"
+        },
+        {
+          "type": "code",
+          "code": "# macOS\nbrew install --cask anarlog\n\n# 或从官网下载 DMG\n# https://anarlog.so/download\n\n# Debian / Ubuntu\nsudo install -d -m 0755 /etc/apt/keyrings\ncurl -fsSL https://anarlog.so/apt/anarlog-archive-keyring.asc \\\n  | sudo tee /etc/apt/keyrings/anarlog.asc > /dev/null\nsudo chmod a+r /etc/apt/keyrings/anarlog.asc\nsudo tee /etc/apt/sources.list.d/anarlog.sources > /dev/null <<'EOF'\nTypes: deb\nURIs: https://anarlog.so/apt\nSuites: stable\nComponents: main\nSigned-By: /etc/apt/keyrings/anarlog.asc\nEOF\nsudo apt update && sudo apt install anarlog",
+          "caption": "来源：README「Install」"
+        },
+        {
+          "type": "list",
+          "items": [
+            "安装后，先到「Settings → AI」选择转录模型：本地 Whisper、本地服务器（如 Ollama）或你自己的 API 密钥。",
+            "实时转录只在受支持的 Apple Silicon Mac 上可用；其他平台会用 Whisper 批量转录，会议结束后才生成文本。",
+            "如果你不需要云端同步，记得在「Settings → Sync」关闭 CloudSync，确保所有数据留在本机。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "安装完成后，按照官方快速入门录制第一次会议即可。最新版本为 desktop_v2.0.20（2026-12-18），仓库目前有 10963 颗星、896 个 fork，今日新增 598 星，位列 GitHub Trending 日榜第 7。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 22 个，且最近一次推送是 2026-12-19，说明项目仍处于活跃迭代期。你要注意：Issue 列表里可能混有未确认的 bug 或未合并的功能请求，升级前先扫一眼 [Issues 页面](https://github.com/fastrepl/anarlog/issues)，避免踩到已知坑。",
+            "最新 Release 为 desktop_v2.0.20（2026-12-18），而 2.0 刚把界面从 Tauri/WebView 重写为原生 Rust + GPUI。你要注意：这是开发者预览式的重大重构，2.0 系列可能仍频繁出现破坏性变更，比如数据库 schema 或快捷键布局调整，生产环境建议锁定版本。",
+            "README 明确写出：实时设备端转写（Soniqo、Apple Speech）只支持受支持的 Apple Silicon Mac；内置 Whisper 模型在 Apple Silicon、Windows 和 Linux 上以「批次」而非实时方式运行，且 Linux x86-64 要求 CPU 支持 AVX2、FMA、F16C、BMI2。你要注意：如果你用 Intel Mac 或旧款 Linux 机器，实时转写不可用，只能走本地转写服务器或自选云提供商。",
+            "README 同时声明：anarlog 不声称拥有 SOC 2、ISO 27001 或 HIPAA 认证；可选的 Anarlog Cloud 运行在美国境内，且当已登录的聊天使用网络搜索时，搜索查询会发送到 Anarlog 的托管服务。你要注意：若你的会议内容受严格合规约束，不能仅凭「本地优先」就默认一切都在本机，需逐项核对设置里的同步与 AI 选项。",
+            "CloudSync 对 Pro 用户默认开启，加密设置完成后即开始同步，可在 Settings → Sync 关闭。你要注意：不付费或不想上云的用户，安装后第一件事就是确认同步开关处于预期状态，否则会议记录可能被上传到美国。",
+            "README 的对比表格承认：Granola 和 Otter 在部分场景领先，例如 Otter Notetaker 能参加你缺席的会议、Granola 提供托管工作区；anarlog 在这些方面没有对应能力。你要注意：如果你需要「机器人代开会」或多人共享的托管笔记，本项目不适用。",
+            "项目用开源（MIT）吸引关注，同时运营 Anarlog Pro 订阅和 Anarlog Cloud 商业服务。你要注意：这是典型的开源核心 + 托管增值模式，本地核心功能免费，但云同步、托管 AI、分享都属付费功能；评估总成本时要把 Pro 订阅算进去。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "真正同类的候选"
+        },
+        {
+          "type": "kv",
+          "k": "FrigadeHQ/yogurt",
+          "v": "★5097，MIT，TypeScript，最近推送 2026-12-19。定位是「留在你电脑上的私有 AI 会议笔记，无会议机器人」，支持 Mac、Windows、Linux，明确自称 Granola、Otter、Fireflies 的替代品。它解决的是同一类问题：本地录音、设备端转写、本地存储会议笔记。"
+        },
+        {
+          "type": "kv",
+          "k": "silverstein/minutes",
+          "v": "★1661，MIT，Rust，最近推送 2026-12-19。定位是「本地优先的 Granola/Otter 替代品」，可被 Claude Code、Codex、Cursor 及任何 MCP 客户端查询，会议、通话、语音备忘在设备端转写为 Markdown。它同样解决「本地会议笔记 + 无机器人」问题，且额外提供 MCP 接口供开发者工具链调用。"
+        },
+        {
+          "type": "p",
+          "text": "其余两个候选不纳入：zeronsh/zeron 是编码代理的控制平面，tover0314-w/opentypeless 是 AI 语音输入工具，两者都不做会议笔记的本地存储与结构化整理，不属于同类问题。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你要的是「最像 Granola 的现成桌面应用、星数最高、社区最大」，选 yogurt；如果你需要把会议记录直接喂给 Claude Code、Codex 或 Cursor 这类 MCP 客户端，选 minutes；如果你更看重原生 Rust/GPUI 性能、冷启动速度和内存占用（2.0 在 macOS 上冷启动 248.7 ms、空闲内存 52.2 MiB），选本项目 anarlog。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "在 Apple Silicon Mac 上开会的个人或小团队，需要无机器人、可审计的会议记录，且愿意接受 2.0 的频繁更新节奏。",
+            "已经用 Ollama 或 LM Studio 跑本地模型，希望摘要和聊天也留在本机、不依赖云端的开发者。",
+            "在意性能与资源占用：2.0 相比 1.4.35 冷启动从 4404.8 ms 降到 248.7 ms、空闲内存从 985.1 MiB 降到 52.2 MiB，适合在内存有限的笔记本上长时间开着。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要机器人代你参加你不在场的会议，或需要多人共享托管笔记工作区的团队——README 明确承认这些场景 Granola 和 Otter 更擅长。",
+            "受 SOC 2、ISO 27001 或 HIPAA 合规约束的行业用户：anarlog 未声称持有这些认证，且可选云服务位于美国。",
+            "使用 Intel Mac 或旧款 Linux 设备、又要求实时转写的用户：README 限定实时设备端转写仅限受支持的 Apple Silicon Mac，Intel Mac 只能走本地转写服务器或云提供商。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/fastrepl/anarlog)",
+            "[README](https://github.com/fastrepl/anarlog/blob/main/README.md)",
+            "[Releases 页面](https://github.com/fastrepl/anarlog/releases)",
+            "[Issues 页面](https://github.com/fastrepl/anarlog/issues)",
+            "[项目主页](https://anarlog.so)",
+            "[下载页](https://anarlog.so/download)",
+            "[文档](https://docs.anarlog.so)",
+            "[Granola 安全页](https://www.granola.ai/security)",
+            "[Otter 隐私与安全页](https://otter.ai/privacy-security)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-20。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "fastrepl/anarlog",
+    "stars": 10963,
+    "language": "Rust",
+    "license": "MIT",
+    "lastCommit": "2026-12-19",
+    "openIssues": 22,
+    "version": "desktop_v2.0.20",
+    "trending": {
+      "window": "日榜",
+      "rank": 7,
+      "gained": 598,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2223,
+    "codeBlocks": 2,
+    "minutes": 7.1,
+    "asOf": "2026-12-20"
+  }
+}

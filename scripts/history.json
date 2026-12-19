@@ -58,5 +58,6 @@
   "BitterSecurity/Decepticon",
   "shanraisshan/claude-code-best-practice",
   "openai/plugins",
-  "Ray-lea/Argus"
+  "Ray-lea/Argus",
+  "fastrepl/anarlog"
 ]
