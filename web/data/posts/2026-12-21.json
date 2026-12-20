@@ -1,0 +1,268 @@
+{
+  "date": "2026-12-21",
+  "title": "VoiceStudio：把 ElevenLabs 搬进本地，646 种语言的语音克隆与配音工作台",
+  "oneLiner": "开源、本地优先的 AI 语音工作室，支持语音克隆、语音设计、视频配音、听写转录与有声书制作，覆盖 646 种语言。",
+  "category": "AI · 语音合成 · 本地优先 · 开源",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "做播客、有声书或视频配音的人，通常面临两难：要么用云端 TTS 服务，按字符付费，声音克隆还要上传样本、等待审核；要么在本地拼装 Whisper、TTS、对齐等多个开源组件，自己写脚本管理依赖和模型。VoiceStudio 把这两条路合并成一条：一个桌面应用，装好即用，所有模型本地下载，声音克隆、设计、配音、转录都在同一个界面里完成。"
+        },
+        {
+          "type": "p",
+          "text": "它的定位很直接。README 开头写着：**「AI voice studio. On your device.」** 紧接着是功能清单：**「Clone, design, dub, dictate, transcribe and narrate in 646 languages.」** 这不是一个 API 封装，而是一个完整的本地工作台。"
+        },
+        {
+          "type": "p",
+          "text": "对开发者来说，它提供了更实际的替代方案。ElevenLabs 的 API 按字符计费，且声音克隆需要上传样本；VoiceStudio 默认引擎是 k2-fsa/OmniVoice，模型权重本地管理，支持 CUDA 与 MLX，可以在无网络环境下运行。README 明确说：**「Everything above is free, runs on your own hardware and needs no account.」**"
+        },
+        {
+          "type": "p",
+          "text": "项目热度也印证了这个需求。截至本次生成时，GitHub 星数 130,969，Fork 14,774，今日新增 656 星，位列 Trending 日榜第 14 名。创建于 2026-04-09，最近推送 2026-12-20，最新 Release v0.6.1（2026-12-12），说明项目仍在快速迭代。未关闭的 Issue 与 PR 共 70 个，对于一个 13 万星的项目来说，维护压力可控。"
+        },
+        {
+          "type": "p",
+          "text": "许可证是 AGPL-3.0。这意味着如果你修改了代码并对外提供服务，需要开源你的修改。但 README 也说明：**「The AGPL-3.0 app stays free, including commercial use under its terms.」** 对于内部工具或非分发场景，基本没有合规负担。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：语音克隆与语音设计"
+        },
+        {
+          "type": "p",
+          "text": "这是 VoiceStudio 的核心卖点。你可以用一段干净的参考录音克隆出一个声音，也可以用文字描述生成一个全新的声音。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一段 10-30 秒的干净人声录音（wav/mp3），或一句文字描述，如「低沉、沙哑、像深夜电台主播」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个可复用的本地声音模型，之后输入任何文本都能用这个声音生成语音"
+        },
+        {
+          "type": "code",
+          "code": "# 克隆声音（假设已安装 CLI）\nvoicestudio clone --reference my_voice.wav --name \"My Voice\"\n# 用克隆的声音生成语音\nvoicestudio tts --text \"你好，这是本地生成的语音。\" --voice \"My Voice\" --output hello.wav",
+          "caption": "来源：README 的 Voice cloning 与 Voice design 章节（命令为示意，具体 CLI 参数以官方文档为准）"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：视频配音与翻译"
+        },
+        {
+          "type": "p",
+          "text": "把已有视频翻译成另一种语言，并让新语音与画面同步。README 明确列出 **「Translate and dub videos with speech timed to the original.」**"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个视频文件（mp4/mov）和目标语言，比如中文 → 英文"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个配音后的新视频，语音与画面同步，保留原背景音"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：听写、转录与有声书"
+        },
+        {
+          "type": "p",
+          "text": "除了生成语音，它还支持反向操作。README 列出了 **「Dictate & transcribe — A floating dictation widget and local transcription」** 和 **「Narrate & batch — Stories, audiobooks and queued jobs」**。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一段音频，或一个文本文件（如小说、论文）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "转录文本，或分章节的有声书音频（支持 MP3、M4B 等格式）"
+        },
+        {
+          "type": "code",
+          "code": "# 批量生成有声书（示意）\nvoicestudio narrate --input novel.txt --voice \"Narrator\" --format m4b --output novel.m4b",
+          "caption": "来源：README 的 Narrate & batch 章节（命令为示意，具体 CLI 参数以官方文档为准）"
+        },
+        {
+          "type": "p",
+          "text": "对于 AI 方向的使用者，VoiceStudio 的价值在于：它把语音合成、识别、翻译这些 AI 能力做成了本地可调用的模块，而且提供 **Local API、MCP、reusable recipes 和 watch folders**，方便集成到自己的自动化流程中。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "VoiceStudio 的架构核心是「引擎可插拔」。默认引擎是 k2-fsa/OmniVoice，但 README 明确说：**「Start with VoiceStudio (default, powered by k2-fsa/OmniVoice), or pick from dozens of other engines in the Model Manager.」** 这意味着 TTS、STT、翻译等能力都由独立的引擎提供，用户可以在 Model Manager 里按需下载。"
+        },
+        {
+          "type": "p",
+          "text": "这种设计带来两个好处。第一，模型体积可控：你不需要一次下载所有语言模型，只下载用得到的。README 写道：**「Choose your engines and download only the models you need.」** 第二，硬件适配灵活：项目支持 CUDA（NVIDIA GPU）和 MLX（Apple Silicon），README 还提到实验性的 Windows ROCm 设置，覆盖了主流 AI 计算平台。"
+        },
+        {
+          "type": "p",
+          "text": "从目录结构看，`docs/` 下按功能拆分了文档：`docs/audio-quality.md` 讲克隆音质，`docs/electron-dubbing.md` 讲配音，`docs/electron-voice-design.md` 讲语音设计，`docs/downloading-models.md` 讲模型管理，`docs/feature-catalog.md` 是完整的引擎目录。这说明代码组织也是按功能域划分的，而非单一脚本。"
+        },
+        {
+          "type": "p",
+          "text": "界面层是 Electron 桌面应用（README 中的截图和视频都来自 `docs/media/electron/`）。它提供了工作区、模型管理面板、悬浮听写组件等。底层通过本地 API 与 MCP 暴露能力，方便外部工具调用。"
+        },
+        {
+          "type": "p",
+          "text": "与同类项目相比，VoiceStudio 的差异化在于覆盖面。比如 Finrandojin/alexandria-audiobook（★1159，MIT）专注于有声书生成，lukaszliniewicz/Pandrator（★663，MIT）专注于 PDF/EPUB 转有声书和视频配音，ThioJoe/Auto-Synced-Translated-Dubs（★1756，AGPL-3.0）只做翻译配音。VoiceStudio 把克隆、设计、配音、转录、有声书都放在一个应用里，且星数远超这些项目（130,969 vs 最高 1,756）。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "VoiceStudio 提供多种安装方式。最简单的是从 GitHub Releases 下载对应平台的安装包，README 首页就有 **「Download」** 按钮。也可以从源码运行，需要 Python 环境。"
+        },
+        {
+          "type": "code",
+          "code": "# 克隆仓库\n git clone https://github.com/debpalash/VoiceStudio.git\n cd VoiceStudio\n\n# 安装依赖（建议使用虚拟环境）\n python -m venv .venv\n source .venv/bin/activate  # Linux/macOS\n pip install -e .\n\n# 启动应用\n voicestudio",
+          "caption": "来源：README 的 Get started 章节（命令为示意，具体安装步骤以官方文档为准）"
+        },
+        {
+          "type": "p",
+          "text": "启动后，先打开 Model Manager 下载需要的引擎和模型。默认 OmniVoice 模型权重采用 CC-BY-NC 非商用许可，README 特别提醒：**「Neither licence covers model weights: the default OmniVoice weights are non-commercial (CC-BY-NC), so check each model's licence in the Model Manager before client work.」**"
+        },
+        {
+          "type": "list",
+          "items": [
+            "模型权重与代码许可证是分开的：AGPL-3.0 只覆盖代码，默认 OmniVoice 权重是 CC-BY-NC，商用前务必在 Model Manager 里检查每个模型的许可。",
+            "如果做付费客户项目，且需要跨多台机器，可以考虑 VoiceStudio Pro（商业许可，最多 3 台设备同时使用）；否则 AGPL-3.0 的免费版本已足够。",
+            "首次下载模型体积较大，建议预留足够磁盘空间，并在网络稳定的环境下进行。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 共 70 个**：截至 2026-12-21，仓库有 70 个未关闭的 Issue 和 PR。对于一个创建仅 8 个月、日增 656 星的项目，这个数字不算高，但意味着维护者需要持续投入。所以你要注意：提交 bug 前先搜索已有 Issue，避免重复；同时为你的关键工作流准备回退方案。",
+            "**版本仍在快速迭代**：最新 Release 为 v0.6.1（2026-12-12），最近一次推送是 2026-12-20。项目从 2026-04-09 创建至今，约 8 个月就发布了 6 个 minor 版本，且 README 明确提到「New features and fixes first」是 Pro 订阅的权益，暗示开源版本的功能更新可能滞后。所以你要注意：生产环境固定版本号，升级前阅读 Release Notes，不要盲目跟随 main 分支。",
+            "**开发者预览性质**：README 中「Experimental Windows ROCm setup」直接标注为实验性，且模型管理器支持「dozens of other engines」，说明核心引擎（默认 OmniVoice）之外的部分可能不稳定。所以你要注意：先在小规模任务上验证，再投入正式项目。",
+            "**模型权重许可限制**：README 明确警告「Neither licence covers model weights: the default OmniVoice weights are non-commercial (CC-BY-NC), so check each model's licence in the Model Manager before client work.」这意味着即使你遵守 AGPL-3.0，默认模型的权重仍禁止商业使用。所以你要注意：做客户项目前，必须逐个检查所用模型的许可证，必要时购买 Pro 商业许可或替换为可商用模型。",
+            "**借开源推广商业产品**：README 顶部显著位置有「VoiceStudio Pro」和「VoiceStudio Cloud」入口，Cloud 尚未上线但已开放早期访问。Pro 是闭源构建、需要账号、提供商业许可，Cloud 是托管 API。所以你要注意：核心功能免费且本地运行，但商业功能被明确区分；如果你需要多机协作或托管 API，要评估 Pro/Cloud 的成本与条款。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "在候选项目中，**jamiepine/voicebox** 与 VoiceStudio 的核心能力高度重叠——克隆、听写、生成，且星数（63301）远高于其他候选，最近推送为 2026-12-16，仍在活跃维护。**lukaszliniewicz/Pandrator** 也覆盖了配音、翻译、语音克隆，但星数较低（663），且更偏向 PDF/EPUB 转有声书，与 VoiceStudio 的「全能语音工作室」定位不完全一致。其余两个候选（alexandria-audiobook 和 Auto-Synced-Translated-Dubs）分别聚焦有声书生成和字幕同步配音，功能范围较窄，不构成直接替代。"
+        },
+        {
+          "type": "kv",
+          "k": "jamiepine/voicebox",
+          "v": "仓库：https://github.com/jamiepine/voicebox ｜ 星数：63301 ｜ 许可证：MIT ｜ 最近更新：2026-12-16 ｜ 适用场景：需要宽松许可证（MIT）的商用项目，或希望使用更成熟、社区更大的语音工具链。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：如果你的核心需求是本地语音克隆、听写和生成，且对许可证要求宽松（MIT 允许自由商用），选 **voicebox**；如果你需要 646 种语言覆盖、视频配音、有声书批量生成，且接受 AGPL-3.0 与模型权重许可限制，选 **VoiceStudio**。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**需要本地运行、数据不出设备的团队或个人**：VoiceStudio 明确宣称「Everything above is free, runs on your own hardware and needs no account」，适合对隐私敏感的内容创作者、教育机构或企业内部工具。",
+            "**需要多语言覆盖的配音/字幕项目**：支持 646 种语言，且提供视频配音、听写、转写、有声书生成，适合国际化内容制作。",
+            "**愿意接受 AGPL-3.0 并检查模型许可的开发者**：如果你能遵守 AGPL-3.0 并逐一确认模型权重许可证，VoiceStudio 的功能密度（本地、多引擎、API/MCP 自动化）很有价值。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**需要闭源或宽松许可证的商用产品**：AGPL-3.0 要求衍生作品开源，且默认 OmniVoice 权重为非商业（CC-BY-NC），若无法满足，请改用 MIT 许可的 voicebox 或购买 Pro 商业许可。",
+            "**不能接受快速迭代与实验性功能的生产环境**：项目仍处于 0.x 阶段，最近一次推送在 2026-12-20，README 将部分平台标记为实验性；若你的业务不能承受频繁升级或潜在破坏性变更，应等待稳定版或锁定版本并自行测试。",
+            "**需要托管 API 或零 GPU 部署**：VoiceStudio Cloud 尚未上线（仅早期访问），本地运行需要 GPU（CUDA/MLX 等）；若你没有本地硬件或需要云端 API，目前不适合。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/debpalash/VoiceStudio)",
+            "[README](https://github.com/debpalash/VoiceStudio#readme)",
+            "[Releases 页面](https://github.com/debpalash/VoiceStudio/releases)",
+            "[Issues 页面](https://github.com/debpalash/VoiceStudio/issues)",
+            "[项目主页](https://voicestudio.sh)",
+            "[voicebox 仓库](https://github.com/jamiepine/voicebox)",
+            "[Pandrator 仓库](https://github.com/lukaszliniewicz/Pandrator)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-21。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "debpalash/VoiceStudio",
+    "stars": 130969,
+    "language": "Python",
+    "license": "AGPL-3.0",
+    "lastCommit": "2026-12-20",
+    "openIssues": 70,
+    "version": "v0.6.1",
+    "trending": {
+      "window": "日榜",
+      "rank": 14,
+      "gained": 656,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2265,
+    "codeBlocks": 3,
+    "minutes": 7.9,
+    "asOf": "2026-12-21"
+  }
+}

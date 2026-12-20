@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "issues": [
+    {
+      "date": "2026-12-21",
+      "title": "VoiceStudio：把 ElevenLabs 搬进本地，646 种语言的语音克隆与配音工作台",
+      "oneLiner": "开源、本地优先的 AI 语音工作室，支持语音克隆、语音设计、视频配音、听写转录与有声书制作，覆盖 646 种语言。",
+      "category": "AI · 语音合成 · 本地优先 · 开源",
+      "stars": 130969,
+      "repo": "debpalash/VoiceStudio",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-20",
       "title": "anarlog：本地优先的 AI 会议笔记，不派机器人进会",

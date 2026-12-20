@@ -59,5 +59,6 @@
   "shanraisshan/claude-code-best-practice",
   "openai/plugins",
   "Ray-lea/Argus",
-  "fastrepl/anarlog"
+  "fastrepl/anarlog",
+  "debpalash/VoiceStudio"
 ]
