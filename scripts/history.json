@@ -60,5 +60,6 @@
   "openai/plugins",
   "Ray-lea/Argus",
   "fastrepl/anarlog",
-  "debpalash/VoiceStudio"
+  "debpalash/VoiceStudio",
+  "NVIDIA/garak"
 ]

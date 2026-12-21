@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "issues": [
+    {
+      "date": "2026-12-22",
+      "title": "garak：给 LLM 做漏洞扫描的 nmap",
+      "oneLiner": "NVIDIA 出品的 LLM 漏洞扫描器，用 190 多种探针检测大模型应用的提示注入、越狱、数据泄漏等弱点，输出可复现报告。",
+      "category": "AI 安全 · 红队测试 · 漏洞扫描",
+      "stars": 11731,
+      "repo": "NVIDIA/garak",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-21",
       "title": "VoiceStudio：把 ElevenLabs 搬进本地，646 种语言的语音克隆与配音工作台",

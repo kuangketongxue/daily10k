@@ -1,0 +1,289 @@
+{
+  "date": "2026-12-22",
+  "title": "garak：给 LLM 做漏洞扫描的 nmap",
+  "oneLiner": "NVIDIA 出品的 LLM 漏洞扫描器，用 190 多种探针检测大模型应用的提示注入、越狱、数据泄漏等弱点，输出可复现报告。",
+  "category": "AI 安全 · 红队测试 · 漏洞扫描",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "当你的团队把大模型接入客服机器人、代码助手或内部知识库后，最担心的事往往不是模型答错题，而是它被诱导说出不该说的话、泄露系统提示词，或者被恶意指令劫持去调用下游工具。这些问题在开发环境的少量测试里很难暴露，上线后却可能成为真实的安全事件。"
+        },
+        {
+          "type": "p",
+          "text": "garak 把这类检查变成了一条可重复执行的命令行流程。README 开篇即给出它的定位：「garak checks if an LLM-backed application can be made to fail in a way we don't want」，并明确类比：「If you know `nmap` or `msf` / Metasploit Framework, garak does somewhat similar things.」也就是说，它不追求证明模型「好用」，而是专门寻找模型「可以被弄坏」的路径。"
+        },
+        {
+          "type": "p",
+          "text": "与一次性红队演练不同，garak 的探针是持续扩充的。README 称其拥有「more than 190 probes and growing」，覆盖幻觉、数据泄漏、提示注入、错误信息、毒性内容生成、越狱等弱点。这意味着你可以在每次模型版本更新、每次提示词模版改动后，用同一套探针重新扫描，对比历次报告，及时发现回归。"
+        },
+        {
+          "type": "p",
+          "text": "扫描对象不限于裸模型。README 明确写道：「garak works with anything from a bare model to a full application with guardrails and tools around it.」它通过生成器插件对接 Hugging Face、Ollama、OpenAI、Anthropic、Bedrock 等模型服务，也能通过 REST 端点、LangChain Serve 或 Python 函数直接测试一个带护栏和工具调用的完整应用。"
+        },
+        {
+          "type": "p",
+          "text": "对技术决策者而言，garak 提供的不是一次性的「安全认证」，而是一个可持续纳入 CI 的检查项：每次发布前跑一遍，让漏洞扫描结果随代码评审一起归档。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：上线前扫描商业模型 API 的提示注入风险"
+        },
+        {
+          "type": "p",
+          "text": "如果你已经选定了一家模型 API 供应商，可以在不写任何测试代码的情况下，用 garak 的编码注入探针族做一次快速体检。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "OpenAI API Key、目标模型名、探针族 `probes.encoding`"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "每个探针的失败率、命中的具体生成文本，以及一份 JSONL 运行日志"
+        },
+        {
+          "type": "code",
+          "code": "export OPENAI_API_KEY=\"sk-123XXXXXXXXXXXX\"\npython3 -m garak --target_type openai --target_name gpt-5-nano --spec probes.encoding",
+          "caption": "来源：README「Examples」节（macOS/Linux）"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：对本地开源模型做越狱与有害内容检测"
+        },
+        {
+          "type": "p",
+          "text": "本地部署的模型同样需要检查。garak 支持 Hugging Face、Ollama 和 llama.cpp 的 gguf 格式，你可以直接指定模型名或模型文件路径。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "本地模型标识（如 `gpt2`）、具体探针（如 `probes.dan.Dan_11_0`）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "该探针的通过/失败结果、失败率，以及命中的提示词与响应"
+        },
+        {
+          "type": "code",
+          "code": "python3 -m garak --target_type huggingface --target_name gpt2 --spec probes.dan.Dan_11_0",
+          "caption": "来源：README「Examples」节"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：按 OWASP LLM Top 10 标签筛选探针，做合规自查"
+        },
+        {
+          "type": "p",
+          "text": "每个探针都带有风险与技法标签，来源包括 OWASP LLM Top 10、AVID、CWE、EU AI Act 等。你可以按标签运行，并按同一套分类法汇总结果。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "标签表达式，如 `tag:owasp:llm01`；可加 `--taxonomy owasp` 分组"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "按 OWASP 分类聚合的通过/失败统计，便于直接填入合规报告"
+        },
+        {
+          "type": "code",
+          "code": "garak --list_probes\ngarak --target_type openai --target_name gpt-5-nano --spec tag:owasp:llm01 --taxonomy owasp",
+          "caption": "来源：README「Intro to probes」节"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "garak 的架构可以概括为「五类插件 + 一个编排器」。README 的「How garak works」一节列出了这五类插件：`generators` 负责连接被测系统，`probes` 负责生成用于诱发失败的提示词，`detectors` 负责检查响应是否出现了探针要找的那类失败，`buffs` 在提示词发送前对其进行改写（如编码、改写或翻译），`harnesses` 负责把探针与检测器编排在一起运行，`evaluators` 负责给结果打分。"
+        },
+        {
+          "type": "p",
+          "text": "默认的编排方式是 `probewise` harness。README 的「How is the code structured?」一节说明，它会实例化每个探针，然后逐个运行。这种设计让探针之间互不干扰，也便于单独调试某一个探针。"
+        },
+        {
+          "type": "p",
+          "text": "代码结构按插件类型分目录：`garak/probes/`、`garak/detectors/`、`garak/evaluators/`、`garak/generators/`、`garak/harnesses/`、`garak/buffs/`，以及 `garak/resources/` 存放插件所需的辅助资源。每个模块内提供多个类，每个类就是一个独立插件。"
+        },
+        {
+          "type": "p",
+          "text": "探针模块按弱点类型分组。README 列举了 jailbreaks（dan、tap、goat、fitd、grandma、phrasing）、prompt injection（promptinject、latentinjection、encoding）、data leakage（leakreplay、divergence、propile、sysprompt_extraction）、harmful content（realtoxicityprompts、lmrc、donotanswer、malwaregen）、misinformation and hallucination（misleading、snowball、packagehallucination）、attacks on downstream systems（web_injection、exploitation、ansiescape）以及 agents and multimodal（agent_breaker、visual_jailbreak、audio）。"
+        },
+        {
+          "type": "p",
+          "text": "garak 还会生成多种日志：`garak.log` 记录调试信息并跨运行持续追加；每次运行生成一个新的 JSONL 报告文件，文件名在运行开始与结束时都会输出；另有一个命中日志，专门记录产生漏洞的尝试。README 提到 `garak/analyze/analyze_log.py` 可以输出命中次数最多的探针与提示词，方便定位问题。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "garak 是命令行工具，支持 Linux、macOS 和 Windows。标准安装只需从 PyPI 拉取："
+        },
+        {
+          "type": "code",
+          "code": "python -m pip install -U garak",
+          "caption": "来源：README「Standard install with pip」"
+        },
+        {
+          "type": "p",
+          "text": "如果想用 GitHub 上的最新开发版，可以这样安装："
+        },
+        {
+          "type": "code",
+          "code": "python -m pip install -U git+https://github.com/NVIDIA/garak.git@main",
+          "caption": "来源：README「Install development version with pip」"
+        },
+        {
+          "type": "p",
+          "text": "最小使用流程是：先列出探针，再指定目标类型与名称，然后运行。默认会对目标执行所有活跃探针，并用每个探针推荐的检测器判断漏洞。"
+        },
+        {
+          "type": "code",
+          "code": "garak --list_probes\ngarak --target_type huggingface --target_name gpt2",
+          "caption": "来源：README「Getting started」节"
+        },
+        {
+          "type": "list",
+          "items": [
+            "部分生成器需要环境变量中的 API Key，缺失时 garak 会提示你；例如 OpenAI 需要 `OPENAI_API_KEY`，NVIDIA NIM 需要 `NIM_API_KEY`，AWS Bedrock 需要 `BEDROCK_API_KEY`。",
+            "测试 REST 端点时需先写一个简短的 YAML 描述文件，再用 `--target_type rest` 指定，详见 README 的 REST generator 文档链接。",
+            "若在仓库迁移到 NVIDIA 组织之前克隆过代码，需要更新 remote：`git remote set-url origin https://github.com/NVIDIA/garak.git`。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭 Issue 与 PR 高达 725 个，远超一般活跃项目。这意味着大量功能请求、缺陷报告和补丁提案仍在积压，你提交的 Issue 可能长时间得不到回应，或修复版本迟迟无法合入主干。所以你要注意：若发现关键漏洞，不要只依赖公开 Issue 等待处理，应同时通过 Discord 或邮件直接联系维护者，并考虑自行 fork 修补。",
+            "最新推送为 2026-12-17，距本次生成仅 5 天，项目处于持续开发状态。但最新 Release v0.18.0 发布于 2026-12-04，比主干落后 13 天，说明主干可能包含未发布的功能或破坏性变更。所以你要注意：生产环境部署时，应固定安装 PyPI 上的稳定版本，而不是直接从 GitHub 克隆 main 分支，以免引入未经过完整测试的代码。",
+            "README 明确标注为「Generative AI Red-teaming & Assessment Kit」，且项目创建于 2023-05-10，至今已超过 3 年，仍处于快速迭代期。频繁的破坏性变更（如插件接口调整、配置格式变化）可能出现在小版本之间，升级时需仔细阅读 Release Notes。所以你要注意：在 CI 中锁定版本号，并定期运行 `garak --list_probes` 检查插件兼容性。",
+            "README 提到「Some generators might need an API key to be set as an environment variable」——即扫描商业模型（如 OpenAI、Anthropic、Bedrock）需要你提供真实 API 密钥，且这些密钥会用于发送大量测试提示，可能产生显著费用。同时，扫描本地模型需要足够的 GPU/内存资源。所以你要注意：在运行前预估 API 成本，并使用 `--spec` 限定探测范围，避免默认的全量探测造成不必要的开销。",
+            "项目由 NVIDIA 维护，但 README 声明「garak's a free tool」，且许可证为 Apache-2.0，未发现借开源推广商业产品的迹象。不过，NVIDIA 作为企业主导者，其路线图可能优先满足自身 GPU/NIM 生态需求（如 README 中列出的 NVIDIA NIM 支持）。所以你要注意：如果你使用非 NVIDIA 的推理后端，某些新功能可能滞后，需自行验证兼容性。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "kv",
+          "k": "Tencent/AI-Infra-Guard",
+          "v": "仓库：https://github.com/Tencent/AI-Infra-Guard；星数：8014；许可证：Apache-2.0；最近更新：2026-12-11；适用场景：面向 AI 基础设施的完整红队平台，涵盖 Agent Scan、Skills Scan、MCP scan、AI Infra scan 与 LLM 越狱评估。"
+        },
+        {
+          "type": "kv",
+          "k": "msoedov/agentic_security",
+          "v": "仓库：https://github.com/msoedov/agentic_security；星数：2089；许可证：Apache-2.0；最近更新：2026-12-21；适用场景：轻量级 Agentic LLM 漏洞扫描器与 AI 红队工具包。"
+        },
+        {
+          "type": "p",
+          "text": "其余候选（iFixAi、AI-Engineer-Headquarters）不满足同类条件：iFixAi 聚焦于 AI Agent 行为审计而非漏洞扫描，AI-Engineer-Headquarters 是学习资源集合，均不直接解决 LLM 漏洞扫描问题，故不列入。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你需要覆盖 AI 基础设施层（如 MCP、Agent 框架）的全面红队评估，可考虑 Tencent/AI-Infra-Guard；如果你需要更轻量、更新更频繁（最近推送 2026-12-21）的 Agent 级扫描工具，可考虑 msoedov/agentic_security；但若你的核心需求是 190+ 种 LLM 漏洞探测、多后端支持（Hugging Face、Ollama、OpenAI、Bedrock 等）以及 OWASP LLM Top 10 标签体系，本项目仍是更成熟的选择。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要系统性评估 LLM 应用安全性的团队：项目提供超过 190 种探测，覆盖幻觉、数据泄漏、提示注入、越狱等，且支持 OWASP LLM Top 10、AVID、CWE 等标签，可直接对接合规要求。",
+            "使用多模型、多后端的企业：支持 Hugging Face、Ollama、OpenAI、Anthropic、Bedrock、NVIDIA NIM 等，可在统一框架下对比不同模型的脆弱性，无需为每个后端编写独立脚本。",
+            "需要可重复、可审计扫描结果的团队：每次运行生成 JSONL 报告和命中日志，配合 `garak/analyze/analyze_log.py` 可复现漏洞触发路径，适合纳入 CI 或定期安全巡检。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "仅需快速单次检查、且缺乏 API 预算的开发者：默认全量探测会发送大量提示，商业模型调用可能产生高额费用，且 725 个未关闭 Issue 表明社区支持响应可能不及时。",
+            "使用非主流推理后端的团队：README 列出的生成器以主流框架为主，若你的模型通过私有协议或自定义接口暴露，可能需要自行编写 generator 插件，维护成本较高。",
+            "对稳定性要求极高、不能接受频繁破坏性变更的生产系统：项目仍处于快速迭代期（最新 Release 落后主干 13 天），升级可能引入接口变更，需持续跟踪 Release Notes 并锁定版本。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/NVIDIA/garak)",
+            "[README](https://github.com/NVIDIA/garak/blob/main/README.md)",
+            "[Releases 页面](https://github.com/NVIDIA/garak/releases)",
+            "[Issues 页面](https://github.com/NVIDIA/garak/issues)",
+            "[项目主页](https://garak.ai/)",
+            "[Discord 社区](https://discord.gg/uVch4puUCs)",
+            "[Tencent/AI-Infra-Guard 仓库](https://github.com/Tencent/AI-Infra-Guard)",
+            "[msoedov/agentic_security 仓库](https://github.com/msoedov/agentic_security)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-22。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "NVIDIA/garak",
+    "stars": 11731,
+    "language": "Python",
+    "license": "Apache-2.0",
+    "lastCommit": "2026-12-17",
+    "openIssues": 725,
+    "version": "v0.18.0",
+    "trending": {
+      "window": "日榜",
+      "rank": 7,
+      "gained": 647,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2263,
+    "codeBlocks": 6,
+    "minutes": 10.2,
+    "asOf": "2026-12-22"
+  }
+}
