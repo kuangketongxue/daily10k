@@ -1,6 +1,18 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "issues": [
+    {
+      "date": "2026-12-23",
+      "title": "cinetic：让 AI 编码代理直接产出可编辑的电影级产品发布片",
+      "oneLiner": "cinetic 是一个面向编码代理的动效设计技能，让代理根据你的 brief 自动完成脚本、动画、配乐和导出，交付影片与可修改的源代码。",
+      "category": "AI · 动效设计 · 视频生成 · 开发者工具",
+      "stars": 10172,
+      "repo": "Leonxlnx/cinetic",
+      "lenses": [
+        "创业",
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-22",
       "title": "garak：给 LLM 做漏洞扫描的 nmap",

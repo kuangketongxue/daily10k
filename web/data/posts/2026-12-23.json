@@ -1,0 +1,310 @@
+{
+  "date": "2026-12-23",
+  "title": "cinetic：让 AI 编码代理直接产出可编辑的电影级产品发布片",
+  "oneLiner": "cinetic 是一个面向编码代理的动效设计技能，让代理根据你的 brief 自动完成脚本、动画、配乐和导出，交付影片与可修改的源代码。",
+  "category": "AI · 动效设计 · 视频生成 · 开发者工具",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "产品发布、功能演示和解释性视频，通常需要专业动效设计师、剪辑师和配乐师协作完成，周期以周计，且每次文案或视觉调整都要重新渲染。对创业团队和 AI 产品来说，这个速度跟不上迭代节奏。"
+        },
+        {
+          "type": "p",
+          "text": "cinetic 把这条流水线压缩进一次对话：你给编码代理一个 brief，它就能写脚本、做动画、配乐、剪辑并检查导出。README 的核心主张很直接：**「Give your agent a brief for a launch, a feature demo, a product update or an explainer. Cinetic Studio helps it write the script, animate the artwork, cut to music and check the export. You get the film **and the code to change it**.」**"
+        },
+        {
+          "type": "p",
+          "text": "关键差异在于「代码」二字。传统视频工具导出的是不可编辑的成片；cinetic 交付的是 Remotion 风格的源代码，任何文案、配色、节奏的改动都落在具体变量上。README 举了一个例子：在 Jump 示例中，把 `ink = \"Cobalt\"` 改成 `ink = \"Coral\"`，渲染单帧即可检查调色板，然后看到单词跳动并散墨的完整效果。"
+        },
+        {
+          "type": "p",
+          "text": "这个项目 2026 年 9 月创建，截至 2026 年 12 月 19 日已积累 10172 星、629 fork，GitHub Trending 日榜第 20 名，今日新增 1932 星。热度来自它把「视频制作」从设计问题变成了「代理可执行的工程问题」。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "创业团队：产品发布片与功能演示，一天内出片"
+        },
+        {
+          "type": "p",
+          "text": "这是 cinetic 最直接的服务场景。你不需要懂动效，只需要写清楚产品要传达什么。README 给出了一个完整 brief 示例："
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "「Use $cinetic-studio to make a 20-second feature film for our translator. Show how the same invitation changes when you write to a friend instead of a new client. Deliver the movie with music, sound effects, credits and editable source.」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "一段 20 秒的影片，包含音乐、音效、字幕和可编辑源码。README 描述了成片效果：观众能看到正式德语「Haben Sie」在画面中静止，而「Hast du」出现时，正式语气在一瞥之间变得亲切。"
+        },
+        {
+          "type": "sub",
+          "text": "AI 产品：用动画解释抽象机制"
+        },
+        {
+          "type": "p",
+          "text": "AI 产品常需要解释「为什么这样工作」，纯文字或静态图不够直观。cinetic 可以让代理把机制变成无声动画。README 的另一个 brief："
+        },
+        {
+          "type": "kv",
+          "k": "你给它",
+          "v": "「Use $cinetic-studio to explain why we don't see a solar eclipse every month. Show me what the Moon's shadow does. Make the answer clear without sound.」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你",
+          "v": "一段无声但逻辑清晰的动画，展示月球阴影的轨迹，让答案一目了然。"
+        },
+        {
+          "type": "sub",
+          "text": "设计迭代：改一个字，重渲染，不重做"
+        },
+        {
+          "type": "p",
+          "text": "因为交付的是代码，修改成本极低。README 给出的最小改动示例："
+        },
+        {
+          "type": "code",
+          "code": "# 在 examples/jump 中，把\nink = \"Cobalt\"\n# 改成\nink = \"Coral\"\n# 渲染单帧检查调色板，然后看单词跳动并散墨。",
+          "caption": "来源：README「Inside the launch film」"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "cinetic 不是单一工具，而是一套「技能包」加「本地工具链」。核心是 `cinetic-studio` 技能，它把创作流程拆成五个决策点，每个决策点都有对应的参考文档和可运行脚本。"
+        },
+        {
+          "type": "sub",
+          "text": "架构：技能包 + 参考文档 + 本地脚本"
+        },
+        {
+          "type": "p",
+          "text": "技能目录是 `skills/cinetic-studio`，包含 `SKILL.md` 主文件、`references/` 下的方向指南和 `scripts/` 下的 Python 工具。安装方式有两种：独立技能用 `npx skills add`，或作为 Codex / Claude Code 插件安装。插件同时包含 Studio 和 Cinetic 2 Remotion 工具包，新项目走 Studio，旧项目可继续用 `cinetic`。"
+        },
+        {
+          "type": "sub",
+          "text": "核心机制：把创作决策变成可查询的工程规范"
+        },
+        {
+          "type": "p",
+          "text": "README 的「Inside v3」表格列出了五个关键决策及其依据："
+        },
+        {
+          "type": "list",
+          "items": [
+            "「什么先动？」→ 由 `references/launch.md` 的 Launch direction 和 `tools.md` 的 timed script rehearsal 决定，先让代理在成片前预演文字节奏。",
+            "「剪辑时什么保持不动？」→ 由 `references/type-and-vfx.md` 管理，用测量过的基线、轮廓和间距保证字幕稳定。",
+            "「一个镜头如何变成另一个？」→ 由 `references/effects.md` 提供八种合成效果，带可运行示例、遮罩和时序。",
+            "「哪段配乐配画面？」→ 由 `tools.md` 的 local listening room 完成，代理可以对比电平、切换音轨并单独检查效果。",
+            "「哪里该慢下来？」→ 由 `effects.md` 的 pace review、`tools.md` 的 side-by-side playback 和 export checks 共同把关。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "这相当于把动效师的隐性经验显性化为文档和脚本，代理按图索骥，而不是自由发挥。默认画幅是 1920 × 1080、60 fps，可以在 brief 里指定其他尺寸或时长。"
+        },
+        {
+          "type": "sub",
+          "text": "本地渲染与验证"
+        },
+        {
+          "type": "p",
+          "text": "本地工具依赖 Python 3.10+ 和 FFmpeg（含 libx264 与 ffprobe）。渲染方向指南兼容你自己的渲染器，也可以使用内置工具。项目还提供 `evals/studio.py` 做隔离测试，覆盖合成器、字体、音频对比、编码和导出审查。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装和最小示例都来自 README，按顺序执行即可。"
+        },
+        {
+          "type": "sub",
+          "text": "安装独立技能"
+        },
+        {
+          "type": "code",
+          "code": "npx skills add Leonxlnx/cinetic --skill cinetic-studio",
+          "caption": "来源：README「Install Studio」"
+        },
+        {
+          "type": "sub",
+          "text": "安装 Codex 插件"
+        },
+        {
+          "type": "code",
+          "code": "codex plugin marketplace add Leonxlnx/cinetic\ncodex plugin add cinetic@cinetic",
+          "caption": "来源：README「Codex and Claude Code plugins」"
+        },
+        {
+          "type": "sub",
+          "text": "安装 Claude Code 插件"
+        },
+        {
+          "type": "code",
+          "code": "/plugin marketplace add Leonxlnx/cinetic\n/plugin install cinetic@cinetic",
+          "caption": "来源：README「Codex and Claude Code plugins」"
+        },
+        {
+          "type": "sub",
+          "text": "安装本地渲染依赖"
+        },
+        {
+          "type": "code",
+          "code": "python -m pip install numpy scipy skia-python uharfbuzz opencv-python-headless",
+          "caption": "来源：README「Rendering locally」"
+        },
+        {
+          "type": "sub",
+          "text": "最小示例：渲染效果预览"
+        },
+        {
+          "type": "code",
+          "code": "python skills/cinetic-studio/scripts/fx_preview.py --sheet out/FX.png --movie out/FX.mp4\npython skills/cinetic-studio/scripts/tempo.py out/FX.mp4 --out out/pace.json --tail 1",
+          "caption": "来源：README「See the effects in motion」"
+        },
+        {
+          "type": "sub",
+          "text": "注意事项"
+        },
+        {
+          "type": "list",
+          "items": [
+            "安装方式三选一：独立技能、Codex 插件或 Claude Code 插件。若手动复制 `skills/cinetic-studio` 目录，必须保持文件夹名和内容完整，不要重命名或拆分。",
+            "本地渲染工具需要 Python 3.10+ 和 FFmpeg（含 libx264 与 ffprobe），缺一不可；完整依赖用上面的 pip 命令安装。",
+            "首次运行前先看 `docs/studio.md#start-small` 的 Setup details and first commands，再读 `skills/cinetic-studio/SKILL.md` 了解技能边界。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "项目仍处于快速迭代期，存在 48 个未关闭的 Issue 与 PR。截至 2026-12-19 仍有提交，但最新 Release v3.0.0 发布于 2026-12-16，距今仅一周，且 README 明确提到「Studio previews」和「Release checks」，说明开发者在持续调整 API 与行为。所以你要注意：升级版本前务必阅读 CHANGELOG，并锁定版本号，避免破坏性变更影响你的生产流程。",
+            "项目定位为「motion design skill for coding agents」，本质是给 AI 编码代理（如 Claude Code、Codex）用的技能包，而非独立渲染引擎。它依赖外部工具链：Python 3.10+、FFmpeg（libx264、ffprobe）、以及 numpy、scipy、skia-python、uharfbuzz、opencv-python-headless 等 Python 包。所以你要注意：部署环境必须完整安装这些依赖，否则渲染会失败；同时，渲染结果受本地环境差异影响，跨机器复现需要固定依赖版本。",
+            "README 的 License 部分明确说明：Studio 的声音目录链接到第三方录音，其使用需遵循各自许可条款，并需在影片中附带所需署名。所以你要注意：如果你的影片用于商业发布，必须逐一核查所用音效的许可，并保留署名记录，否则存在版权风险。",
+            "项目通过 GitHub Sponsors 链接接受赞助，但 README 未提及任何商业产品推广。它本身是 MIT 许可的开源项目，但注意其核心价值在于「skill」而非独立软件，你获得的是一套工作流和代码，而非托管服务。所以你要注意：不要期待官方提供云端渲染或持续维护的商业支持，长期维护依赖社区和作者意愿。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目评估"
+        },
+        {
+          "type": "kv",
+          "k": "Vincentwei1021/video-shotcraft",
+          "v": "★28411，Apache-2.0，TypeScript，最近推送 2026-12-21。定位为「AI video skill for Claude Code & Codex」，用 Remotion 制作电影感、可编辑的产品宣传片，包含 124 张镜头配方卡、150 个运动预览、节拍同步、音效设计、Motion Workbench 及剪映导出。与本项目高度同类：都是给编码代理用的视频生成技能，且都基于 Remotion。"
+        },
+        {
+          "type": "kv",
+          "k": "iart-ai/motion-skills",
+          "v": "★3545，MIT，JavaScript，最近推送 2026-12-09。提供 56 个开源技能，教 AI 代理制作动态图形、动画和视频，涵盖动态排版、数据可视化、解释性视频、TikTok/Reels、WebGL、Manim，共 19 个可安装包。与本项目同类：同为「AI 代理技能包」，但范围更广，包含 WebGL 和 Manim，不限于电影感启动片。"
+        },
+        {
+          "type": "sub",
+          "text": "选择判据"
+        },
+        {
+          "type": "p",
+          "text": "如果你的目标是制作电影感启动片、产品演示或解释性视频，且你使用 Claude Code 或 Codex，那么 **本项目（cinetic）** 是首选，因为它专精于此，并提供更完整的「脚本-动画-剪辑-导出」工作流。如果你需要更广泛的动态图形技能库（包括数据可视化、WebGL、Manim），且不介意牺牲一些针对启动片的深度优化，那么 **video-shotcraft**（星数更高、更新更频繁）是更通用的替代。若你只需要简单的技能集合且不依赖 Remotion，**motion-skills** 可作为轻量选择。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "使用 Claude Code 或 Codex 作为日常开发工具，且需要频繁制作产品启动片、功能演示或解释性视频的团队。本项目将创意流程（脚本、动画、剪辑、音乐）编码化，适合希望将视频制作纳入版本控制、可重复生成的工程团队。",
+            "已经熟悉 Remotion 或愿意学习其工作流的开发者。项目基于 Remotion 且提供本地渲染工具链，如果你能接受 Python 依赖和 FFmpeg 环境，可以快速上手并利用其「镜头配方卡」和「节拍同步」功能。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "不使用 AI 编码代理（如 Claude Code、Codex）的团队。本项目是「skill」，必须通过代理调用，手动命令行操作缺乏文档化支持，且核心价值在于代理的自主决策能力。",
+            "需要完全离线、无外部依赖的纯视频渲染方案。本项目依赖 Python 包和 FFmpeg，且声音目录涉及第三方许可，不适合对依赖纯净度或版权合规有严格要求的封闭环境。",
+            "追求长期稳定 API 的生产系统。项目处于快速迭代期（48 个未关闭 Issue/PR，最新 Release 仅一周前），存在破坏性变更风险，若你不能接受频繁升级和调整，建议等待版本稳定或选择更保守的替代方案。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/Leonxlnx/cinetic)",
+            "[README](https://github.com/Leonxlnx/cinetic)",
+            "[Releases 页面](https://github.com/Leonxlnx/cinetic/releases)",
+            "[Issues 页面](https://github.com/Leonxlnx/cinetic/issues)",
+            "[替代项目 video-shotcraft 仓库](https://github.com/Vincentwei1021/video-shotcraft)",
+            "[替代项目 motion-skills 仓库](https://github.com/iart-ai/motion-skills)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-23。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "Leonxlnx/cinetic",
+    "stars": 10172,
+    "language": "TypeScript",
+    "license": "MIT",
+    "lastCommit": "2026-12-19",
+    "openIssues": 48,
+    "version": "v3.0.0",
+    "trending": {
+      "window": "日榜",
+      "rank": 20,
+      "gained": 1932,
+      "unit": "今日"
+    },
+    "lenses": [
+      "创业",
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2155,
+    "codeBlocks": 6,
+    "minutes": 9.9,
+    "asOf": "2026-12-23"
+  }
+}
