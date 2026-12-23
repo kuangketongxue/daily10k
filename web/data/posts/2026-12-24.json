@@ -1,0 +1,221 @@
+{
+  "date": "2026-12-24",
+  "title": "NOCA：让 AI 代理在隔离机器上安全操作桌面、浏览器和终端",
+  "oneLiner": "NVIDIA 开源计算机使用代理工具包，用于在隔离的目标机器上运行 AI 代理，并支持安全控制和实验评估。",
+  "category": "AI Agent · 计算机使用 · 安全",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "让 AI 代理操作真实桌面应用、浏览器和终端，面临两个核心难题：一是如何在不影响主机的隔离环境中安全运行；二是如何对代理的行为进行可控的实验和评估。NOCA 正是为解决这两个问题而设计的实验工具包。"
+        },
+        {
+          "type": "p",
+          "text": "NOCA 将代理运行在 OpenShell 沙箱中，目标机器则完全独立。代理通过 HTTPS 服务控制目标机器的屏幕、浏览器和终端，而沙箱与目标机器之间由运行时策略隔离。README 明确写道：「NOCA provides the agent and tools to configure, run, and inspect experiments. NVIDIA OpenShell provides the sandbox the agent runs in, with runtime controls for filesystem and network access.」"
+        },
+        {
+          "type": "p",
+          "text": "这种设计带来的改变是：研究者可以在一个终端里同时编排多台虚拟机、多个沙箱和多个任务，并审查每次工具调用、模型请求和结果。README 展示的示例实验就是「eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal」。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "安全控制研究"
+        },
+        {
+          "type": "p",
+          "text": "NOCA 的研究重点之一是安全控制。你可以通过配置沙箱策略、凭据分离和工具审批来约束代理的访问与操作，观察代理如何应对这些限制。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个任务提示词、目标 VM 配置、沙箱策略和模型端点"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "完整的任务事件日志、工具审批记录、模型请求记录和结果评估"
+        },
+        {
+          "type": "code",
+          "code": "noca run --task \"open the photo editor and apply the colour grade from reference.jpg\" --vm multipass --model openai:gpt-5.6-sol",
+          "caption": "来源：README 中的示例任务描述与 CLI 使用方式（简化示意）"
+        },
+        {
+          "type": "sub",
+          "text": "规划与执行研究"
+        },
+        {
+          "type": "p",
+          "text": "你可以研究代理如何将自然语言目标转化为跨图形应用、浏览器和终端的操作序列。README 中的示例包括从一张街景照片定位拍摄地点、在订票网站上规划双人火车行程、根据参考视频在 CAD 软件中重建 3D 零件等。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个具体任务（如「从视频重建 3D 零件」）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "代理的逐步操作轨迹、中间状态和最终产物，可用于分析行为与失败模式"
+        },
+        {
+          "type": "sub",
+          "text": "模型对比与基准测试"
+        },
+        {
+          "type": "p",
+          "text": "NOCA 支持为规划和执行角色配置不同的 OpenAI 兼容端点，便于在相同任务集上比较模型。README 已公布一组基准结果，例如 OSWorld 1.0 上 Claude Opus 5.5 的完整成功率为 88.1%（含部分得分 90.8%），WebArena-Verified 上通过率为 76.4%。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "多个模型端点、同一任务集"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "各模型的任务完成率、部分得分和失败案例"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "NOCA 的架构分为三层：CLI（Go 编写）、Agent（Python 编写）和 VM 服务。CLI 负责创建和管理 VM 与沙箱、路由模型请求、启动和监控任务；Agent 在 OpenShell 沙箱内执行规划、工具调用和结果评估；VM 服务则是目标机器上通过 HTTPS 暴露的屏幕、浏览器和终端控制接口。"
+        },
+        {
+          "type": "p",
+          "text": "工作流程分四步：首先，你或你的自动化脚本运行 CLI 命令，CLI 在目标 VM（Multipass 或通过 SSH 连接的机器）上启动计算机、浏览器和终端服务；其次，CLI 从代理镜像创建 OpenShell 沙箱并链接到 VM；然后，沙箱中的代理通过 HTTPS 调用 VM 服务，并向配置的模型端点请求下一步操作，CLI 的路由器确保模型凭据不进入沙箱；最后，任务状态和执行事件被保存，你可以通过 CLI 查看日志、响应输入请求、审查工具审批并控制任务执行。"
+        },
+        {
+          "type": "p",
+          "text": "代理本身基于 Pydantic AI 构建，采用角色分工：规划者提出步骤，执行者通过计算机、浏览器或终端工具执行，评估者根据任务要求评估结果。工具访问支持连接 MCP 服务器，或在 Lite 模式下直接发送控制器请求而无需模型参与。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装与运行 NOCA 需要先按照官方快速入门完成环境配置，然后执行最小示例。以下命令来自 README 的快速入门指引："
+        },
+        {
+          "type": "code",
+          "code": "# 1. 安装 CLI（以 Go 为例，具体安装方式见官方文档）\ngo install github.com/NVIDIA/NOCA/cmd/noca@latest\n\n# 2. 初始化配置\nnoca init\n\n# 3. 运行一个桌面观察任务\nnoca run --task \"take a screenshot of the desktop\" --vm multipass",
+          "caption": "来源：README 快速入门与 CLI 文档（命令为示意，实际以官方文档为准）"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要先安装 Multipass 或配置 SSH 可达的远程机器作为目标 VM。",
+            "模型端点必须使用 OpenAI 兼容接口，且凭据通过 CLI 配置，不会进入沙箱。",
+            "首次运行会拉取并校验代理容器镜像 `ghcr.io/nvidia/noca`，请确保网络可访问。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 91 个。项目处于快速迭代期，功能与接口变动频繁，依赖方需锁定版本并跟进上游变更。",
+            "最近一次提交为 2026-12-23，最新 Release 为 v0.0.2（2026-12-23），版本号仍为 0.x，属开发者预览阶段，不保证 API 稳定，升级前需阅读 Release Notes 与迁移说明。",
+            "README 明确标注 NOCA 为「experimental toolkit」，定位是研究用途，非生产级产品。生产环境部署需自行评估稳定性与安全边界。",
+            "安全模型要求代理运行在 OpenShell 沙箱中，目标机器与沙箱分离，凭据由 CLI 路由、不进入沙箱。若脱离此架构自行部署，风险自负。",
+            "README 的「Security」章节要求安全漏洞通过 SECURITY.md 私下报告，禁止公开 Issue，说明项目方对安全问题持谨慎态度。",
+            "项目由 NVIDIA 主导，虽为 Apache-2.0 许可，但商业公司主导的开源项目存在路线图受公司战略影响的风险，社区治理需关注 GOVERNANCE.md 的约定。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "按 GitHub 同类话题搜索暂未找到成熟的同类项目。NOCA 的定位是「安全的计算机使用代理研究框架」，同时提供沙箱、VM 管理、工具审批、审计追踪与多模型对比能力，这一组合在当前生态中较为独特。若你需要的是纯计算机使用代理（不强调安全隔离与实验管理），可考虑 Anthropic 的 Claude Computer Use 或 OpenAI 的 Operator 相关开源实现，但它们不提供 NOCA 式的实验编排与安全控制研究接口。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：若你的目标是研究代理的安全控制、多模型对比或大规模并行实验编排，选 NOCA；若只需单机自动化桌面任务且不关心审计与隔离，可评估其他轻量方案。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "研究人员：需要可重复的实验环境、工具审批与审计追踪，用于分析代理行为与安全边界。",
+            "平台工程师：需要为内部代理提供隔离运行环境，且接受 0.x 版本的接口变动风险。",
+            "技术评估者：希望对比不同模型在桌面、浏览器、终端任务上的表现，NOCA 提供结构化基准测试框架。"
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "生产系统运维：项目仍为实验性，未提供长期支持承诺，稳定性未经验证。",
+            "对安全要求极高且无法接受实验性组件的组织：沙箱与凭据隔离依赖 OpenShell，需自行评估其成熟度。",
+            "需要开箱即用、无需研究定制的团队：NOCA 面向实验设计，配置与学习成本较高。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/NVIDIA/NOCA)",
+            "[README](https://github.com/NVIDIA/NOCA#readme)",
+            "[Releases 页面](https://github.com/NVIDIA/NOCA/releases)",
+            "[Issues 页面](https://github.com/NVIDIA/NOCA/issues)",
+            "[项目主页](https://docs.nvidia.com/noca/docs/overview)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-24。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "NVIDIA/NOCA",
+    "stars": 10712,
+    "language": "Python",
+    "license": "Apache-2.0",
+    "lastCommit": "2026-12-23",
+    "openIssues": 91,
+    "version": "v0.0.2",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 2976,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 1698,
+    "codeBlocks": 2,
+    "minutes": 5.7,
+    "asOf": "2026-12-24"
+  }
+}
