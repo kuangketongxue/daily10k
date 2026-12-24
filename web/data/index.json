@@ -1,6 +1,18 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "issues": [
+    {
+      "date": "2026-12-25",
+      "title": "UI UX Pro Max：让 AI 编码代理直接获得设计智能",
+      "oneLiner": "一个为 Claude Code、Cursor 等 AI 编码代理提供设计智能的技能包，内置 194 条行业推理规则，自动生成专业 UI/UX 设计系统。",
+      "category": "AI 工具 · 前端开发 · UI/UX 设计",
+      "stars": 169615,
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "lenses": [
+        "创业",
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-24",
       "title": "NOCA：让 AI 代理在隔离机器上安全操作桌面、浏览器和终端",

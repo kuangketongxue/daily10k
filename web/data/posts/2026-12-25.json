@@ -1,0 +1,262 @@
+{
+  "date": "2026-12-25",
+  "title": "UI UX Pro Max：让 AI 编码代理直接获得设计智能",
+  "oneLiner": "一个为 Claude Code、Cursor 等 AI 编码代理提供设计智能的技能包，内置 194 条行业推理规则，自动生成专业 UI/UX 设计系统。",
+  "category": "AI 工具 · 前端开发 · UI/UX 设计",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "当开发者用 AI 编码代理（如 Claude Code、Cursor）搭建界面时，最常见的困境是：代理能写代码，但缺乏设计判断力。它可能生成功能完整但视觉平庸的页面，或者在不适合的行业里套用错误的风格——例如给医疗产品用上暗黑模式或霓虹渐变。"
+        },
+        {
+          "type": "p",
+          "text": "UI UX Pro Max 试图填补这个空白。它是一个「AI 技能」（AI Skill），本质是一套结构化的规则与知识库，让代理在生成 UI 之前先进行设计推理。项目 README 明确指出其定位：**「An AI skill that provides design intelligence for building professional UI/UX across multiple platforms and frameworks.」**"
+        },
+        {
+          "type": "p",
+          "text": "它的核心能力是 v2.0 引入的 **Design System Generator**：代理根据你的项目需求，在数秒内生成一套完整的设计系统，包括页面模式、视觉风格、配色、字体、动效建议，以及明确列出的反模式和交付前检查清单。"
+        },
+        {
+          "type": "p",
+          "text": "这直接改变了「先写代码、再调样式」的工作流。开发者可以在编码前就拿到一套有依据的设计决策，而不是依赖代理随机发挥。对于创业团队尤其有价值：在没有专职设计师的情况下，它能提供接近专业水准的视觉起点。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：为创业项目快速生成落地页设计系统"
+        },
+        {
+          "type": "p",
+          "text": "这是最贴合「创业」场景的用法。你只需要用自然语言描述业务，例如「Build a landing page for my beauty spa」，代理就会返回一套完整的推荐方案。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一句业务描述，如「Build a landing page for my beauty spa」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "推荐的设计系统：页面模式（如 Hero-Centric + Social Proof）、风格（Soft UI Evolution）、配色（主色 #E8B4B8 等）、字体（Cormorant Garamond / Montserrat）、关键动效，以及反模式清单（避免霓虹色、暗黑模式等）"
+        },
+        {
+          "type": "code",
+          "code": "TARGET: Serenity Spa - RECOMMENDED DESIGN SYSTEM\n\nPATTERN: Hero-Centric + Social Proof\nSTYLE: Soft UI Evolution\nCOLORS: Primary #E8B4B8, Secondary #A8D5BA, CTA #D4AF37\nTYPOGRAPHY: Cormorant Garamond / Montserrat\nAVOID: Bright neon colors, Harsh animations, Dark mode",
+          "caption": "来源：README「What's New in v2.0」节，Design System Generator 输出示例"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：为 AI 产品界面注入设计约束"
+        },
+        {
+          "type": "p",
+          "text": "AI 类产品（聊天机器人、Agent 平台）有特定的视觉惯例。该技能内置了针对「AI/Chatbot Platform」的行业推理规则，代理会据此避免常见的 AI 紫色/粉色渐变等反模式，并遵循可访问性检查项。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "「Build a dashboard for an AI agent platform」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "符合 AI 行业惯例的设计系统，包含反模式过滤和可访问性检查清单"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：跨框架的 UI 代码生成"
+        },
+        {
+          "type": "p",
+          "text": "该项目支持多平台与多框架，话题标签覆盖 React、Tailwind CSS、HTML5、移动端 UI 等。你可以让代理在生成代码时遵循这套设计系统，从而在 Web 或移动端保持一致的视觉语言。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "设计系统输出 + 「Generate a React component for the hero section」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "遵循设计规范的 React/Tailwind 组件代码"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "UI UX Pro Max 的核心是一个**多域搜索 + 推理引擎**架构。当收到用户请求时，它并行执行 5 路搜索：产品类型匹配（覆盖 194 个类别）、风格推荐（80 种可搜索，其中 51 种激活）、配色选择（194 套调色板）、落地页模式（34 种模式）、字体配对（74 种组合）。"
+        },
+        {
+          "type": "p",
+          "text": "随后，**推理引擎**将这些搜索结果与 194 条行业特定规则结合。它执行产品到 UI 类别的规则匹配、基于 BM25 排序的风格优先级、针对行业的反模式过滤，以及处理 JSON 条件决策规则。最终输出完整的设计系统，包括模式、风格、颜色、字体、动效、反模式和交付前检查清单。"
+        },
+        {
+          "type": "p",
+          "text": "这种设计方式类似于「将设计手册编码为可检索的规则库」，而非依赖大模型自由发挥。README 中的流程图明确展示了从用户请求到多域搜索、推理引擎、再到完整输出的四步管线。"
+        },
+        {
+          "type": "p",
+          "text": "项目本身用 Python 编写（Python 3.x），采用 MIT 许可证。最新版本为 v2.15.0（2026-08-13），提供 npm CLI 包 `ui-ux-pro-max-cli` 方便命令行使用。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装方式取决于你的 AI 编码代理。该项目通过 npm 分发 CLI，同时可作为 AI Skill 被 Claude Code、Cursor 等代理加载。以下是最小示例："
+        },
+        {
+          "type": "code",
+          "code": "# 安装 CLI（npm）\nnpm install -g ui-ux-pro-max-cli\n\n# 运行设计系统生成\nui-ux-pro-max \"Build a landing page for my beauty spa\"",
+          "caption": "来源：README 的 npm 包说明与 CLI 用法"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要 Node.js 环境来运行 npm CLI；若使用 Claude Code 等代理，请按照其 Skill 加载方式将本仓库放入技能目录。",
+            "生成的设计系统是「推荐」而非「强制」，README 明确标注反模式（如暗黑模式）在特定行业应避免，请结合业务实际调整。",
+            "项目提供多语言 README（含简体中文），可参考中文文档获取更详细的配置说明。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 137 个。虽然 16.9 万星的体量下这个数字不算失控，但若你依赖作者快速响应，需要留意：部分问题可能长期悬而未决。所以你要注意：提交 Issue 前先搜索是否已有相同反馈，并做好自行 workaround 的准备。",
+            "最近一次推送是 2026-12-24，说明项目仍在活跃维护；但最新正式 Release 停在 v2.15.0（2026-08-13），之后 4 个多月的提交都未打 tag。所以你要注意：若通过 npm 或 release 渠道安装，你拿到的可能不是主分支上的最新修复；建议直接以 git 方式跟踪主分支。",
+            "README 明确标注为 Python 3.x 项目，且提供 npm CLI 包（ui-ux-pro-max-cli）。跨语言工具链意味着环境依赖比纯 Python 或纯 Node 项目更复杂。所以你要注意：在 CI 或容器中运行时，需同时准备 Python 与 Node 环境，并锁定版本。",
+            "README 在「What's New in v2.0」中展示的 Design System Generator 输出包含「AVOID (Anti-patterns)」和「PRE-DELIVERY CHECKLIST」，其中要求对比度 4.5:1、支持 prefers-reduced-motion、响应式断点 375/768/1024/1440px。这些是设计质量约束，不是运行时强制校验。所以你要注意：生成的设计系统仍需人工验收，不能当作自动通过 WCAG 的证据。",
+            "README 顶部有 PayPal 捐赠按钮，并列出 NextLevelBuilder.io、GoClaw.sh、AgentKit.best、TOSE.sh 等「Other projects」链接，同时推广新技能 3Dviz Pro Max。项目确实借开源做商业生态导流。所以你要注意：如果你所在组织对供应链或品牌关联敏感，需评估这些外部链接是否可接受。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类候选筛选"
+        },
+        {
+          "type": "p",
+          "text": "在给出的四个候选中，只有 mocasus/unprompted 与本项目解决同一类问题：为 AI 编码代理提供 UI/UX 设计决策与输出规范。其余三个——evanca/flutter-ai-rules 限定 Flutter，mksglu/context-mode 是上下文窗口优化工具，AgenticResourceRegistry 是资源分发注册表——都不属于「设计智能」范畴，不构成同类替代。"
+        },
+        {
+          "type": "kv",
+          "k": "仓库",
+          "v": "mocasus/unprompted（[仓库首页](https://github.com/mocasus/unprompted)）"
+        },
+        {
+          "type": "kv",
+          "k": "星数 / 许可证",
+          "v": "745 星 / MIT"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新",
+          "v": "2026-12-05（有推送）"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景",
+          "v": "需要 7 套 WCAG 检查过的设计原型、Tailwind v4 与 shadcn 导出器、67 项证据门禁与自动修复、以及 6 工具 MCP 服务器时，可考虑 unprompted。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你的目标是让代理生成「不丑」的网页且需要可审计的检查清单，unprompted 的 67 项证据门禁更严格；但如果你需要跨平台（React、Tailwind、移动端、落地页）的行业规则库（194 条推理规则、80 种可搜索样式、34 种页面模式），并接受更高的星数与社区验证，选本项目。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "独立开发者或小团队用 Claude Code、Cursor、Codex 等代理快速产出营销页、落地页或产品 UI，且希望减少「AI 紫色渐变」类俗套设计。",
+            "需要跨平台设计决策的项目：README 覆盖 React、Tailwind、移动端、HTML5 等话题，194 条规则按行业分类，适合从 SaaS 到医疗、金融的多品类团队。",
+            "愿意接受 Python + Node 双环境，并能人工复核生成结果（对比度、焦点态、reduced-motion）的工程团队。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "建议不用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要正式 Release 版本作为唯一事实来源的团队：最新 tag 落后主分支 4 个多月，若无法接受跟踪主分支，应等待下一个稳定版。",
+            "对供应链或品牌导流敏感的组织：README 明确推广作者的其他商业项目，且包含 PayPal 捐赠入口，需评估外部依赖风险。",
+            "只做 Flutter 或只做后端、无任何 UI 需求的项目：本项目的价值集中在设计系统生成，对非界面工作负载没有帮助。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)",
+            "[README](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/README.md)",
+            "[Releases 页面](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/releases)",
+            "[Issues 页面](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/issues)",
+            "[项目主页](https://www.uupm.cc/)",
+            "[替代候选: mocasus/unprompted](https://github.com/mocasus/unprompted)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-25。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+    "stars": 169615,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-12-24",
+    "openIssues": 137,
+    "version": "v2.15.0",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1267,
+      "unit": "今日"
+    },
+    "lenses": [
+      "创业",
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 1910,
+    "codeBlocks": 2,
+    "minutes": 6.3,
+    "asOf": "2026-12-25"
+  }
+}
