@@ -1,0 +1,300 @@
+{
+  "date": "2026-12-26",
+  "title": "reverse-api-engineer：把任意网站逆向成类型安全的 API 客户端",
+  "oneLiner": "一个 Python 命令行工具，通过浏览器抓包与 AI 分析，把任意网站的实际网络流量转换为可直接调用的类型化 API 客户端。",
+  "category": "API 逆向 · AI 编程代理 · 代码生成",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "对接一个没有公开 API 的网站，通常意味着打开 DevTools、复制 cURL、手动拼接请求、处理签名参数，再为每个接口手写类型定义。这个过程耗时且脆弱：网站改版后，所有手写的请求逻辑都要重新排查。"
+        },
+        {
+          "type": "p",
+          "text": "reverse-api-engineer 把这个过程压缩成一次浏览器会话加一次 AI 生成。README 开篇的定位很直接：**「Turn websites into APIs.」** 你给出一个网站和一个目标（比如「抓取 Apple 的所有职位」），工具打开浏览器，捕获真实网络流量，再由配置好的模型读取流量并生成可运行的客户端。"
+        },
+        {
+          "type": "quote",
+          "text": "No more manually opening DevTools, copying cURL commands, and gluing together a client."
+        },
+        {
+          "type": "p",
+          "text": "它生成的是**网站实际使用的端点**，而不是对页面 DOM 的猜测。捕获到的 HAR 文件里包含请求 URL、方法、请求头、请求体与响应结构，模型据此生成客户端代码，因此生成的客户端能直接跑通，而不是停留在「看起来像」的层面。"
+        },
+        {
+          "type": "p",
+          "text": "对 AI 编程代理（Claude Code、Codex、Cursor、OpenCode 等）来说，这意味着代理可以自己完成「浏览网站 → 生成客户端 → 调用接口」的闭环，无需开发者手工介入。README 明确写道：**「Browse (or let an agent browse), and get a clean, typed client for the endpoints the site actually uses.」**"
+        },
+        {
+          "type": "p",
+          "text": "项目创建于 2025-12-23，截至本文撰写时已获得 **11156 星**、1039 个 Fork，今日新增 1522 星，位列 GitHub Trending 日榜第 6。最新版本 v0.19.0（2026-12-23）刚发布两天，说明项目仍处于快速迭代期。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：让 AI 代理自动完成网站数据采集"
+        },
+        {
+          "type": "p",
+          "text": "这是最贴合「AI」方向的用法。你不需要自己写爬虫，也不需要分析接口签名，只要给代理一个自然语言目标。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 URL 和一个目标，比如「fetch all apple jobs from their careers page」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "`./scripts/apple_jobs_api/` 目录，内含 `api_client.py`、`README.md`、`example_usage.py`，客户端可直接运行"
+        },
+        {
+          "type": "code",
+          "code": "reverse-api-engineer\n> fetch all apple jobs from their careers page\n\n# Browser opens. Navigate, interact, close when done.\n# → ./scripts/apple_jobs_api/  (api_client.py, README.md, example_usage.py)",
+          "caption": "来源：README「Quick start」"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：把逆向出的客户端接入你的技术栈"
+        },
+        {
+          "type": "p",
+          "text": "生成器支持 **Python、JavaScript、TypeScript、Go、Java、C#、PHP、Ruby、C、PowerShell** 共 10 种语言，输出语言通过配置项 `output_language` 控制，默认是 `python`。这意味着逆向结果可以直接落进你现有的工程，而不是生成一个孤立的脚本。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个已捕获的 HAR 文件（通过 `engineer <run_id>` 或 `/engineer` 命令）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "按 `output_language` 指定的语言生成类型化客户端，包含请求/响应类型定义"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：把客户端暴露为 CLI 或 MCP 服务"
+        },
+        {
+          "type": "p",
+          "text": "配置项 `generate_cli` 和 `generate_mcp` 默认为 `false`，打开后生成的客户端可以额外输出命令行入口或 MCP 服务器，让其他工具（包括 AI 代理）通过标准协议调用这些接口。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "在 `~/.reverse-api/config.json` 中设置 `\"generate_cli\": true` 或 `\"generate_mcp\": true`"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "生成的客户端附带 CLI 命令或 MCP server 定义，可直接被代理或脚本调用"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "核心流程分四步，README「How it works」一节写得很清楚：你给出网站与目标；浏览器访问站点（由你或 AI 代理驱动）；网络流量被捕获为 **HAR 文件**；配置好的模型读取流量并写出可运行的 API 客户端。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "输入：网站 URL + 自然语言目标",
+            "捕获：浏览器访问，网络流量写入 HAR",
+            "分析：配置的模型读取 HAR，识别端点、参数与响应结构",
+            "输出：按目标语言生成类型化客户端（含示例用法）"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "浏览器驱动有三种模式，用 **Shift+Tab** 循环切换，每种模式的捕获机制不同："
+        },
+        {
+          "type": "list",
+          "items": [
+            "`manual`：你亲自驱动浏览器，AI 从捕获的流量生成客户端。记录窗口内的所有标签页和弹窗。",
+            "`agent`：AI 代理自主驱动捕获，支持 Playwright MCP、Chrome DevTools MCP 或 Vercel agent-browser CLI。",
+            "`engineer`：对之前的捕获重新生成（`engineer <run_id>`），需要 HAR 文件，因此适用于 `auto`、`agent-browser` 和 manual 运行，不适用于 chrome-mcp 运行。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "agent 模式默认使用 **chrome-mcp** 提供方：驱动你真实的 Chrome，保留已有会话与 Cookie，需要 Node.js 20.19+，有头运行还需要 Chrome 146+ 开启 `chrome://inspect/#remote-debugging` 的 auto-connect。**auto** 提供方使用 Playwright MCP，记录 HAR 且无需 Chrome 配置；**agent-browser** 提供方使用 Vercel agent-browser CLI，首次运行会通过 `npm install -g <pin>` 安装。"
+        },
+        {
+          "type": "p",
+          "text": "模型层通过 **SDK** 抽象，配置项 `sdk` 支持 `claude`（默认）、`opencode`、`codex`、`cursor`、`copilot`、`hermes`、`agy`（Antigravity CLI）和 `antigravity`（Antigravity SDK）。每个 SDK 有独立的模型配置，比如默认 `claude_model` 是 `claude-sonnet-5-6`，`antigravity_model` 默认 `gemini-4-hydrogen`。"
+        },
+        {
+          "type": "p",
+          "text": "配置集中在 `~/.reverse-api/config.json`，可在 CLI 内通过 `/settings` 编辑。关键配置包括 `output_language`（输出语言）、`output_dir`（输出目录）、`real_time_sync`（实时同步）、`sandbox`（沙箱模式）以及各 SDK 的模型与超时参数。"
+        },
+        {
+          "type": "p",
+          "text": "与同类项目相比，ImHex（★56449）是通用十六进制编辑器，面向底层逆向；android-reverse-engineering-skill（★8982）是 Android 逆向的 Claude Code skill；open-claude-code（★598）是 Claude Code CLI 的逆向重建。这三个都不是「网站 → API 客户端」这条路径上的直接竞争者，reverse-api-engineer 的差异化在于**面向 Web 流量、以 HAR 为中间表示、用 AI 生成多语言类型化客户端**。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装依赖 Python 3.11+，推荐使用 `uv`，也可以用 `pip`。"
+        },
+        {
+          "type": "code",
+          "code": "uv tool install reverse-api-engineer   # or: pip install reverse-api-engineer",
+          "caption": "来源：README「Install」"
+        },
+        {
+          "type": "p",
+          "text": "如果要用 manual 模式且本机没有 Chrome，需要安装 `[manual]` extra 并下载 Playwright 的 Chromium："
+        },
+        {
+          "type": "code",
+          "code": "uv tool install \"reverse-api-engineer[manual]\"   # or: pip install \"reverse-api-engineer[manual]\"\nplaywright install chromium",
+          "caption": "来源：README「Install」"
+        },
+        {
+          "type": "p",
+          "text": "让 Claude Code、Codex、Cursor、OpenCode 等代理学会驱动这个 CLI，安装 skill："
+        },
+        {
+          "type": "code",
+          "code": "npx skills add kalil0321/reverse-api-engineer",
+          "caption": "来源：README「Use it from your coding agent」"
+        },
+        {
+          "type": "p",
+          "text": "然后直接对代理说「get me a typed client for the job search on this careers page」，skill 会指导代理完成后续步骤。"
+        },
+        {
+          "type": "sub",
+          "text": "注意事项"
+        },
+        {
+          "type": "list",
+          "items": [
+            "平台限制：加密依赖不再支持 Intel macOS 或 32 位 Windows。请使用 Linux（含 Intel 硬件）、Apple Silicon macOS 或 64 位 Windows；不要降级 cryptography 来恢复旧 wheel。",
+            "chrome-mcp 有头运行需要 Chrome 146+ 开启 remote debugging 的 auto-connect，且启动时需有人在机器上接受 Chrome 的连接提示；`agent --dry-run` 可以在启动前检查端口可达性。",
+            "chrome-mcp 运行不保存 HAR 文件，因此无法用 `engineer <run_id>` 重新生成；需要重新生成时请改用 `auto` 或 `agent-browser` 提供方。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 共 10 个，相对 11,156 星不算多，但项目创建于 2025-12-23，至今刚满一年，10 个未处理项意味着维护带宽有限。你要注意：提交 issue 前先确认是否已有相同问题，并做好响应可能滞后的准备。",
+            "最近推送为 2026-12-25，最新 Release 为 v0.19.0（2026-12-23），开发活跃，但版本迭代快，README 中多处标注「preview」「pinned version」，且配置项随版本频繁变动（如 `agent_provider` 默认值从 `auto` 改为 `chrome-mcp`）。你要注意：升级前务必阅读 Releases 页面，配置变更可能破坏现有自动化流程。",
+            "README 明确写出安装平台限制：加密依赖不再支持 Intel macOS 或 32 位 Windows，仅支持 Linux（含 Intel 硬件）、Apple Silicon macOS 或 64 位 Windows；在已退役平台安装会尝试不受支持的源码构建，需要 Rust 与 OpenSSL 开发工具，且官方不支持降级 `cryptography` 恢复旧 wheel。你要注意：若团队使用 Intel Mac 或 32 位 Windows，此工具不可用，需另寻方案。",
+            "安全要求明确：手动模式会记录窗口内所有标签页与弹窗的 Cookie 和令牌；`chrome-mcp` 代理模式驱动你的真实 Chrome，保留现有会话与 Cookie，且需要有人在场接受 Chrome 的连接提示。你要注意：不要对生产账号或含敏感数据的站点执行捕获，运行后应检查生成的客户端是否包含意外凭证。",
+            "README 提到 Hermes 后端运行以 `--ignore-rules` 启动，工作区中的 `AGENTS.md` 或 `CLAUDE.md` 无法影响运行；Claude 会话不加载你的 Claude Code 设置文件、hooks、插件、权限规则或 MCP 服务器。你要注意：这降低了被工作区配置干扰的风险，但也意味着你无法通过项目级规则约束生成行为，需在提示词中显式说明。",
+            "项目主页 reverseapi.dev 提供演示视频，README 中嵌有 Greptile 赞助徽章，但未见明显的商业产品推广或付费墙；许可证为 MIT，代码可自由使用。你要注意：若用于商业项目，仍需自行审查生成的客户端代码，因为 MIT 不附带任何保证。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "按 GitHub 同类搜索，候选项目均非直接同类：ImHex 是十六进制编辑器，面向二进制逆向，不生成 API 客户端；android-reverse-engineering-skill 是 Android 应用逆向的 Claude Code skill，目标平台与产出不同；open-claude-code 是 Claude Code CLI 的反编译重建，与网页抓取无关；console-skill 是 PS2 游戏移植的 skill 集合，同样不涉及网站 API。因此没有真正解决同一类问题的成熟替代项目。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你的目标是「把任意网站的实际网络流量转成类型化 API 客户端」，本项目是当前唯一成熟的通用方案；若你只做 Android 应用逆向，可考虑 android-reverse-engineering-skill；若你只需要通用十六进制分析工具，ImHex 更合适。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要从网站抓取数据并生成类型化客户端的团队，尤其是已有 Claude Code、Codex、Cursor 或 OpenCode 工作流的开发者，安装 skill 后可直接用自然语言驱动。",
+            "需要快速为内部系统或公开 API 生成多语言客户端（Python、JS、TS、Go、Java、C#、PHP、Ruby、C、PowerShell）的开发者，免去手动复制 cURL 的重复劳动。",
+            "运行环境为 Linux、Apple Silicon macOS 或 64 位 Windows，且能接受依赖 Node.js 20.19+（chrome-mcp 模式）或 Playwright 浏览器（手动模式）的开发者。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "团队使用 Intel macOS 或 32 位 Windows：README 明确不支持，安装会触发不受支持的源码构建，需 Rust 与 OpenSSL 开发工具，且官方不建议降级依赖。",
+            "需要完全离线或不允许浏览器自动打开、不允许捕获 Cookie 与令牌的场景：手动模式记录窗口内所有标签页的 Cookie，chrome-mcp 模式需要真实 Chrome 且有人接受连接提示，不适合无人值守或高安全环境。",
+            "需要稳定、长期不变的配置接口的自动化流水线：项目处于高频迭代（v0.19.0 于 2026-12-23 发布，最近推送 2026-12-25），配置项与默认值可能变化，升级需仔细核对 Releases 页面。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/kalil0321/reverse-api-engineer)",
+            "[README](https://github.com/kalil0321/reverse-api-engineer#readme)",
+            "[Releases 页面](https://github.com/kalil0321/reverse-api-engineer/releases)",
+            "[Issues 页面](https://github.com/kalil0321/reverse-api-engineer/issues)",
+            "[项目主页](https://reverseapi.dev)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-26。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "kalil0321/reverse-api-engineer",
+    "stars": 11156,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-12-25",
+    "openIssues": 10,
+    "version": "v0.19.0",
+    "trending": {
+      "window": "日榜",
+      "rank": 6,
+      "gained": 1522,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2248,
+    "codeBlocks": 4,
+    "minutes": 8.6,
+    "asOf": "2026-12-26"
+  }
+}
