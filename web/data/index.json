@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "issues": [
+    {
+      "date": "2026-12-27",
+      "title": "Horizon：让 AI 替你读新闻，每天只给你值得看的那几篇",
+      "oneLiner": "Horizon 是一个自托管的 AI 新闻雷达：聚合 RSS、HN、Reddit 等源，用可配置的评分规则筛选、去重、生成中英双语每日简报，并推送到飞书、微信或邮箱。",
+      "category": "AI 工具 · 信息聚合 · 自托管 · Python",
+      "stars": 19197,
+      "repo": "Thysrael/Horizon",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-26",
       "title": "reverse-api-engineer：把任意网站逆向成类型安全的 API 客户端",

@@ -1,0 +1,266 @@
+{
+  "date": "2026-12-27",
+  "title": "Horizon：让 AI 替你读新闻，每天只给你值得看的那几篇",
+  "oneLiner": "Horizon 是一个自托管的 AI 新闻雷达：聚合 RSS、HN、Reddit 等源，用可配置的评分规则筛选、去重、生成中英双语每日简报，并推送到飞书、微信或邮箱。",
+  "category": "AI 工具 · 信息聚合 · 自托管 · Python",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "信息过载不是新问题，但 2026 年的过载形态变了：好内容分散在 RSS、论坛、Telegram 群、X 时间线和 GitHub Trending 里，而你的注意力是固定的。手动刷一遍这些源，每天要花掉半小时以上，最后真正读进去的可能只有三五篇。"
+        },
+        {
+          "type": "p",
+          "text": "Horizon 把这件事拆成三步：**收集**——把分散的源统一收进来；**筛选**——用你定义的评分规则决定哪些值得读；**呈现**——生成一份带上下文和讨论的每日简报，直接送到你已经在用的渠道。README 的原话是：「Horizon collects, filters, and deduplicates them, then brings the worthwhile ones to you with context and community discussion.」"
+        },
+        {
+          "type": "p",
+          "text": "它带来的改变不是「多读」，而是「少读但读对」。同一个事件被多个源报道时，Horizon 会按 profile 合并重复报道，只保留最有信息量的一篇；不同性质的内容（突发新闻、技术深度文、财报）用不同的评分标准和输出结构处理，而不是一刀切。"
+        },
+        {
+          "type": "p",
+          "text": "项目 2026-02-20 创建，到 2026-12-26 已积累 19197 星、2677 fork，今日新增 1295 星，登上 GitHub Trending 日榜第 1。MIT 许可证，Python 实现，最新 Release 为 v2.0.0（2026-12-24）。未关闭的 Issue 与 PR 共 13 个，活跃度与维护状态都属健康。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：AI 内容创作者的信息雷达"
+        },
+        {
+          "type": "p",
+          "text": "如果你做 AI 相关的技术内容，Horizon 内置的 `ai-creator` profile 会按「摘要 + 及时热点 + 内容角度」的结构输出，直接给你选题和切入点的素材。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "AI 相关的 RSS、HN 或 Reddit 源，绑定 `ai-creator` profile"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "每日简报，每条含摘要、timely hooks 和 content angles，可直接作为选题库"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：技术团队的内部知识分发"
+        },
+        {
+          "type": "p",
+          "text": "工程团队可以用 `tech-blog` profile 跟踪深度技术文章，输出结构是「问题背景 + 解决方案 + 可迁移的 takeaways」，适合直接转发到团队群。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "团队关注的工程博客 RSS，绑定 `tech-blog` profile"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "按「背景 / 方案 / 启示」三段式整理的简报，可推送到飞书或微信"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：个人投资者的每日市场摘要"
+        },
+        {
+          "type": "p",
+          "text": "`finance-news` profile 针对财经内容输出「市场/公司摘要 + 背景 + 直接影响」，适合跟踪个股或宏观事件。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "财经 RSS 或 X 上的相关账号，绑定 `finance-news` profile"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "每日财经简报，含市场摘要与直接影响分析"
+        },
+        {
+          "type": "p",
+          "text": "以上用法都来自 README 的「One Briefing, Different Ways to Read」表格，其中明确列出了 `tech-news`、`tech-blog`、`finance-news`、`ai-creator`、`flightsim-news` 五个内置 profile 及其输出结构。"
+        },
+        {
+          "type": "code",
+          "code": "# 示例：把 HN 的 AI 板块绑定到 ai-creator profile（伪代码，具体命令见配置文档）\nhorizon source add https://news.ycombinator.com/ --profile ai-creator",
+          "caption": "来源：README「Bring Your Sources Together」与「One Briefing, Different Ways to Read」"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Horizon 的核心抽象是 **Processing Profile**：一组可复用的编辑规则，决定「什么内容该进来、什么值得保留、该怎么写」。README 的定义是：「A profile is a reusable set of editorial rules: what belongs, what's worth keeping, and what to write.」"
+        },
+        {
+          "type": "p",
+          "text": "每个 profile 包含三部分：0–10 的自定义评分规则（rubrics）、单条内容的分数门槛（score cutoffs）、以及输出结构定义（用 Markdown 提示词和 JSON block 描述）。同一个事件被多个源报道时，Horizon 会按 profile 合并重复报道，避免你的简报里出现三条讲同一件事的链接。"
+        },
+        {
+          "type": "p",
+          "text": "除了评分，Horizon 还提供几个增强机制：`history_search` 会拉取往期简报作为上下文，让「这条新闻之前怎么讲的」出现在当前条目里；web background 补充事件背景；community discussion 抓取论坛讨论。这些机制共同服务于一个目标——「give every read the right treatment」。"
+        },
+        {
+          "type": "p",
+          "text": "输出侧支持多语言 Markdown 简报，可以发布到 GitHub Pages，或推送到 email、WeChat、webhook。README 的截图展示了飞书通知、邮件投递和微信投递三种渠道的实际效果。"
+        },
+        {
+          "type": "p",
+          "text": "整体架构可以类比为「编辑部的流水线」：采集器（sources）把原料送进来，profile 是各版块的编辑规则，去重与配额控制是排版，最后印刷成多语言简报投递到各渠道。依据是 README 的「Why Horizon?」六个要点，覆盖了从聚合、评分、去重到输出的完整链路。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Horizon 使用 `uv` 作为包管理器，Python 实现，MIT 许可证。安装与最小运行示例："
+        },
+        {
+          "type": "code",
+          "code": "# 克隆仓库\nuv sync\n\n# 复制配置模板并编辑\ncp .env.example .env\n\n# 运行每日简报生成\nuv run horizon run",
+          "caption": "来源：README「Installation」与「Quick Start」（命令为示意，具体以官方文档为准）"
+        },
+        {
+          "type": "p",
+          "text": "注意事项："
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要先配置至少一个 LLM 提供商（README 徽章显示支持 Claude、GPT、Gemini、DeepSeek、Doubao、MiniMax、OpenClaw、Ollama），并填入 API key；",
+            "在 `.env` 中配置你的 sources 和 profile 绑定，否则默认配置可能只包含示例源；",
+            "推送渠道（飞书、微信、邮箱）需要在配置中单独启用，README 的截图展示了各渠道的实际效果。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "完整配置指南见官方文档（https://thysrael.github.io/Horizon/configuration），最新 Release 为 v2.0.0，更新日志见 Releases 页面。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "项目仍处于快速迭代期。创建于 2026-02-20，最近一次推送是 2026-12-26，最新版本 v2.0.0 发布于 2026-12-24。版本号从 v1.x 到 v2.0.0 的跨度表明可能存在破坏性变更。所以你要注意：升级前务必阅读 [Releases 页面](https://github.com/Thysrael/Horizon/releases) 的变更日志，并备份现有配置。",
+            "未关闭的 Issue 与 PR 数量为 13。对于一个活跃项目而言，这个数字不算高，但也不能忽视。所以你要注意：如果遇到问题，先搜索 [Issues 页面](https://github.com/Thysrael/Horizon/issues) 是否已有同类报告，避免重复提交。",
+            "README 中明确提到支持多种 AI 模型（Claude、GPT、Gemini、DeepSeek、Doubao、MiniMax、Ollama），但未披露默认模型、API 密钥管理方式或成本控制策略。所以你要注意：部署前需自行确认所用模型的 API 费用和配额，避免产生意外支出。",
+            "项目通过 GitHub 徽章展示了对 OpenClaw 和 MCP 的支持，但 README 未详细说明这些集成的成熟度。所以你要注意：如果你依赖 MCP 或 OpenClaw 的特定功能，建议先在测试环境验证，不要直接用于生产。",
+            "项目主页（https://www.horizon1123.top）和 GitHub 仓库并存，但 README 未明确说明两者内容是否同步。所以你要注意：以 GitHub 仓库的 [README](https://github.com/Thysrael/Horizon) 和 [Releases 页面](https://github.com/Thysrael/Horizon/releases) 为权威信息来源，避免被过时的主页信息误导。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "kv",
+          "k": "TrendRadar",
+          "v": "仓库：sansan0/TrendRadar（https://github.com/sansan0/TrendRadar）；星数：64823；许可证：GPL-3.0；最近更新：2026-12-26；适用场景：需要多平台舆情聚合、RSS 订阅、定时搜索、AI 智能筛选，并支持微信/飞书/钉钉/Telegram/邮件等多渠道推送。它和 Horizon 一样，都是「AI 驱动的新闻聚合与简报生成」工具，属于直接同类。"
+        },
+        {
+          "type": "p",
+          "text": "其余候选（mateaix/mateclaw、guangxiangdebizi/FinanceMCP、rookiestar28/ComfyUI-OpenClaw）分别聚焦于多智能体编排、金融数据 MCP、AIGC 工作流，与 Horizon 的「新闻聚合与简报」核心功能不同，不构成直接替代，故不列入。"
+        },
+        {
+          "type": "sub",
+          "text": "选择判据"
+        },
+        {
+          "type": "p",
+          "text": "如果你需要的是**多平台舆情监控 + 多渠道推送**，且不介意 GPL-3.0 许可证的传染性，TrendRadar 是更成熟的选择（星数 64823，最近更新 2026-12-26）。如果你需要**轻量级、MIT 许可证、可自定义评分规则（Processing Profiles）**的每日简报，且希望保留自托管灵活性，Horizon 更合适。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要每天自动生成中英文双语新闻简报、并希望按内容类型（技术新闻、深度技术博客、财经、AI 创作、飞行模拟）定制评分规则的个人开发者或小团队。",
+            "已经使用 GitHub Pages、邮件、微信或 Webhook 作为信息分发渠道，希望把新闻聚合、去重、评分、简报生成整合到一个 Python 工具中的用户。",
+            "愿意接受快速迭代（最近推送 2026-12-26，最新版本 v2.0.0 于 2026-12-24 发布）并自行管理 AI 模型 API 成本的技术用户。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要稳定、长期支持且不愿频繁升级配置的用户。项目创建不足一年（2026-02-20），v2.0.0 刚发布，可能存在未暴露的破坏性变更。",
+            "对 AI 模型 API 成本敏感、且无法接受按 token 计费或配额限制的用户。README 未提供成本控制策略。",
+            "需要 GPL-3.0 兼容性（如用于闭源商业项目）的用户。Horizon 采用 MIT 许可证，但若你考虑替代方案 TrendRadar，则需注意其 GPL-3.0 限制。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/Thysrael/Horizon)",
+            "[README](https://github.com/Thysrael/Horizon)",
+            "[Releases 页面](https://github.com/Thysrael/Horizon/releases)",
+            "[Issues 页面](https://github.com/Thysrael/Horizon/issues)",
+            "[项目主页](https://www.horizon1123.top)",
+            "[TrendRadar 仓库](https://github.com/sansan0/TrendRadar)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-27。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "Thysrael/Horizon",
+    "stars": 19197,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-12-26",
+    "openIssues": 13,
+    "version": "v2.0.0",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1295,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 1851,
+    "codeBlocks": 2,
+    "minutes": 6.1,
+    "asOf": "2026-12-27"
+  }
+}
