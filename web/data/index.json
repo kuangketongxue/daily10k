@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "issues": [
+    {
+      "date": "2026-12-28",
+      "title": "Agent Reach：给 AI 装上「眼睛」，读懂全网 14 个渠道",
+      "oneLiner": "一个本地 CLI，让 Claude Code、Cursor 等 AI Agent 搜索、阅读 Twitter、Reddit、YouTube、B站、小红书等平台内容，无需 API 费用。",
+      "category": "AI Agent 基础设施 · 数据采集 · 开源工具",
+      "stars": 126279,
+      "repo": "Panniantong/Agent-Reach",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-27",
       "title": "Horizon：让 AI 替你读新闻，每天只给你值得看的那几篇",

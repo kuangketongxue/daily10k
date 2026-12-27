@@ -1,0 +1,234 @@
+{
+  "date": "2026-12-28",
+  "title": "Agent Reach：给 AI 装上「眼睛」，读懂全网 14 个渠道",
+  "oneLiner": "一个本地 CLI，让 Claude Code、Cursor 等 AI Agent 搜索、阅读 Twitter、Reddit、YouTube、B站、小红书等平台内容，无需 API 费用。",
+  "category": "AI Agent 基础设施 · 数据采集 · 开源工具",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "现在的 AI 大多自带网页搜索，但遇到需要登录才能看全的内容、视频里的干货、垂直社区的结构化信息时，常常只能搜到几行碎片。Agent Reach 的 README 直接点出了这个痛点：「现在的 AI 大多自带网页搜索，但遇到下面这些还是经常抓瞎：**要登录才看得全的内容**：小红书笔记与评论、职场招聘 JD、社交平台动态；**视频和播客里的干货**：B站和 YouTube 字幕，以及 YouTube 视频、小宇宙播客语音转文字；**中文社区和垂直站点**：小红书、B站、V2EX、雪球，通用搜索通常只能搜到几行碎片；**干净的结构化信息**：雪球行情、V2EX 帖子与完整回复、GitHub 仓库和 Issue 讨论。」"
+        },
+        {
+          "type": "p",
+          "text": "Agent Reach 把这些问题打包解决：一个本地 CLI，覆盖 14 个渠道，包括默认可用的 B站、V2EX、GitHub、YouTube、网页，以及可选的小红书、雪球、Boss直聘、小宇宙、LinkedIn、Reddit，和实验性的 Twitter、Facebook、Instagram。它让 AI 从「只能搜标题」变成「能读懂内容」。"
+        },
+        {
+          "type": "p",
+          "text": "更关键的是，它不要求你记住任何命令。README 展示了典型的对话方式：「帮我搜一下小红书上大家对 XX 产品的真实避坑评价，顺便看看高赞评论怎么说」「把这个 B站 / YouTube 视频的字幕拉出来，按要点总结给我」「去 Reddit 和 V2EX 看看大家最近怎么评价 XX 工具，整理成优缺点对比」。你只需要用大白话跟 AI 说，剩下的交给 Agent Reach。"
+        },
+        {
+          "type": "p",
+          "text": "项目在 GitHub 上已获得 **126,279 颗星**，今日新增 **1,925 星**，位列 Trending 日榜第 3。这个热度背后，是开发者对「AI 需要真实、完整、结构化信息」这一需求的直接回应。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "场景一：让 AI 做竞品与口碑调研"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "「帮我搜一下小红书上大家对 XX 产品的真实避坑评价，顺便看看高赞评论怎么说。」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "小红书笔记正文、高赞评论，以及基于这些内容的要点总结。"
+        },
+        {
+          "type": "sub",
+          "text": "场景二：把视频变成可检索的文字"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "「把这个 B站 / YouTube 视频的字幕拉出来，按要点总结给我。」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "B站或 YouTube 的字幕文本，或 YouTube 视频的语音转文字（需 Groq 或 OpenAI Key）。"
+        },
+        {
+          "type": "code",
+          "code": "agent-reach bilibili search \"大模型\"",
+          "caption": "来源：README「开发者手动命令（可选）」"
+        },
+        {
+          "type": "sub",
+          "text": "场景三：跨社区对比讨论"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "「去 Reddit 和 V2EX 看看大家最近怎么评价 XX 工具，整理成优缺点对比。」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "Reddit 帖子、正文、评论，以及 V2EX 帖子与完整回复，整理成对比列表。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Agent Reach 的核心是一个本地 CLI 工具，它通过 MCP（Model Context Protocol）或本地命令执行，与 Claude Code、Codex、Cursor、OpenClaw、WorkBuddy 等常用 Agent 集成。安装后，所有渠道的工具、登录、设置都集中放在 `~/.agent-reach/` 目录下，不散落到别处。"
+        },
+        {
+          "type": "p",
+          "text": "架构上，它按渠道划分模块：每个渠道（如 bilibili、v2ex、github、youtube、xiaohongshu 等）有独立的子命令，支持搜索、读取、获取评论等动作。对于需要登录的渠道，它使用独立的专用后台浏览器（不弹窗、只对你这台电脑开放），首次使用时从你的 Chrome 复制该网站的登录态，原浏览器不变；需要重新登录时会打开专用窗口由你本人完成，Agent 从不替你登录，也不会要你的密码。"
+        },
+        {
+          "type": "p",
+          "text": "这种设计让它兼顾了安全与可用性：只读不发帖，登录态只留本机，不上传、不读密码库。对于 YouTube 语音转文字，它依赖 Groq 或 OpenAI 的 Key；对于网页搜索与阅读，它内置了保底方案。README 明确说明，PyPI 上同名的 `agent-reach` 包不是本项目，安装时必须使用官方 GitHub Release。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装和升级都只需要一句话。把下面这句话发给你的 Agent（如 Claude Code、Cursor 等）："
+        },
+        {
+          "type": "code",
+          "code": "帮我安装 Agent Reach：https://raw.githubusercontent.com/Panniantong/Agent-Reach/main/docs/install.md",
+          "caption": "来源：README「免费本地安装」"
+        },
+        {
+          "type": "p",
+          "text": "剩下的 Agent 自己做完。过程中可能会被问到：是否允许执行命令、是否安装 uv（一个安装命令行程序的小工具，不需要管理员密码）、要不要加可选渠道。装完后，Agent 会告诉你哪些渠道已经能用（B站、V2EX、GitHub、YouTube、网页），以及还能加哪些。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "不要从 PyPI 安装：PyPI 上叫 `agent-reach` 的包不是本项目，请只用 install.md 里的 GitHub 地址。",
+            "部分平台会直接复用你电脑上已有的登录。想换成某个特定账号（比如小号），跟 Agent 说一声就行。",
+            "建议用小号登录：复用过来的通常是主账号，而平台可能限制自动访问的账号。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭的 Issue 与 PR 共 291 个**：项目创建于 2026-02-24，截至 2026-12-28 仍有 291 个未关闭的 Issue 与 PR。这意味着维护者需要处理大量积压的反馈，新用户提交的问题可能得不到及时响应。**所以你要注意**：在依赖本项目前，先浏览 [Issues 页面](https://github.com/Panniantong/Agent-Reach/issues) 确认没有影响你核心场景的已知问题；遇到 bug 时优先查看已有 issue，避免重复提交。",
+            "**最近提交时间 2026-12-24，最新 Release v1.6.3（2026-12-22）**：项目处于活跃维护状态，但更新频率并非每日。**所以你要注意**：如果你需要某个新平台支持或修复，需自行评估等待周期；建议固定使用某个 Release 版本，而不是跟随 main 分支，以便在出现回归时能快速回退。",
+            "**实验性渠道（twitter、facebook、instagram）**：README 明确标注这些渠道为「实验」级，并警告「平台反爬更严，可能随时失效」。**所以你要注意**：如果你的工作流依赖这些平台，必须建立备用方案；不要在生产环境中将实验渠道作为唯一数据源。",
+            "**部分平台需要登录态**：xiaohongshu、reddit、twitter 等渠道要求登录；README 建议使用小号，并强调「平台可能限制自动访问的账号」。**所以你要注意**：使用主账号存在被平台风控的风险，务必按 README 建议配置小号；同时要留意登录态过期问题，定期检查渠道状态。",
+            "**安全与隐私要求**：README 强调「登录态只留本机，不上传、不读密码库」，且「Key 不要发在聊天里」，需在终端运行 `agent-reach configure groq-key` 填写。**所以你要注意**：如果你在共享或远程环境中使用，必须确保本机隔离；不要将 API Key 暴露给任何聊天界面，防止泄露。",
+            "**借开源推广商业产品**：README 中明确推广官方云端版 Agent Reach Cloud，并列出赞助商（Bright Data、RapidProxy、BrowserAct、腾讯云）。**所以你要注意**：开源版与云端版功能范围不同（开源版 14 个渠道，云端版 60+ 数据源），选择时要明确你的需求；同时注意 README 中的防骗提醒，官方唯一域名为 agent-reach.ai，任何代币、投资产品均与本项目无关。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "在 GitHub 同类搜索中，mvanhorn/last30days-skill 与本项目同为「给 AI agent 提供多平台社交搜索能力」的工具，且星数更高、最近仍有推送，是真正的同类候选。unbrowse-ai/unbrowse 虽然描述相似，但主打「本地浏览器自动化 + 任意网站」，更偏向通用浏览器控制而非多平台搜索，与本项目核心场景不完全重合，故不列入。"
+        },
+        {
+          "type": "kv",
+          "k": "mvanhorn/last30days-skill",
+          "v": "仓库：[仓库首页](https://github.com/mvanhorn/last30days-skill) | 星数：88068 | 许可证：MIT | 最近更新：2026-12-27 | 适用场景：AI agent 技能，研究任意主题，覆盖 Reddit、X、YouTube、TikTok、HN、Polymarket 及 15+ 来源。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：如果你需要覆盖中文平台（B站、小红书、雪球、V2EX）以及 YouTube 字幕、播客转文字等深度内容，且希望零 API 费用、本地只读，选本项目；如果你主要面向英文与全球社交平台，且需要更广的源覆盖（15+），可优先考虑 mvanhorn/last30days-skill。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**本机运行 Claude Code、Codex、Cursor 等 Agent 的开发者**：README 明确支持这些 Personal Agent，且安装只需一句话，适合需要将多平台搜索能力集成进现有工作流的用户。",
+            "**需要中文平台深度数据（B站、小红书、雪球、V2EX）且不愿支付 API 费用的用户**：开源版覆盖 14 个渠道，MIT 许可，完全免费，且只读不发帖，适合内容研究与竞品分析。",
+            "**能接受小号登录、愿意维护本地环境的用户**：README 建议使用小号，且登录态只留本机；如果你愿意管理多个平台的登录状态，并能接受实验渠道可能失效的风险，本项目能提供高性价比的数据获取能力。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**需要 60+ 数据源（含抖音、TikTok、微信公众号）且不想维护本地环境的用户**：README 明确开源版只有 14 个渠道，云端版才覆盖 60+ 源；若你无法接受自行登录与维护，应选择云端版或另寻他法。",
+            "**依赖 twitter、facebook、instagram 作为唯一数据源的用户**：这些渠道被标注为「实验」，可能随时失效；在关键业务中不应将稳定性寄托于实验功能。",
+            "**无法接受 291 个未关闭 Issue 带来的不确定性，或需要企业级支持的用户**：项目由个人维护（联系邮箱为作者邮箱），无 SLA 承诺；对时效性要求极高或需要合同保障的场景，建议评估商业数据服务。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/Panniantong/Agent-Reach)",
+            "[README](https://github.com/Panniantong/Agent-Reach#readme)",
+            "[Releases 页面](https://github.com/Panniantong/Agent-Reach/releases)",
+            "[Issues 页面](https://github.com/Panniantong/Agent-Reach/issues)",
+            "[项目主页](https://agent-reach.ai)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-28。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "Panniantong/Agent-Reach",
+    "stars": 126279,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-12-24",
+    "openIssues": 291,
+    "version": "v1.6.3",
+    "trending": {
+      "window": "日榜",
+      "rank": 3,
+      "gained": 1925,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2258,
+    "codeBlocks": 2,
+    "minutes": 7.1,
+    "asOf": "2026-12-28"
+  }
+}
