@@ -1,0 +1,289 @@
+{
+  "date": "2026-12-29",
+  "title": "Agent Sprite Forge：让 AI 画游戏素材，从一张图到一整局游戏",
+  "oneLiner": "为 Claude Code、Codex、Grok 和 Antigravity 准备的 Agent Skills 集合，把一句自然语言请求变成可游玩的 2D 游戏素材，甚至整个 HTML 游戏。",
+  "category": "AI Agent · 游戏开发 · 2D 美术 · 像素画",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "独立开发者或小团队做 2D 游戏，最耗时的往往不是逻辑，而是美术：角色立绘、动作帧、场景地图，每一张都要手绘或高价外包。Agent Sprite Forge（下称 ASF）把这件事交给已有的 AI 订阅，让编码助手直接产出可用的游戏素材。"
+        },
+        {
+          "type": "p",
+          "text": "它的核心主张在 README 第一段就写明了：**「Agent skills that turn a request into 2D game art: characters, moves, maps, and whole games you can play in the browser.」** 这不是生成一张装饰画，而是生成带碰撞、带动作、能直接跑进引擎的素材包。"
+        },
+        {
+          "type": "p",
+          "text": "痛点在于，通用图像模型不懂游戏规范：不知道角色要 8 个朝向，不知道攻击帧的节奏，不知道地图碰撞体怎么摆。ASF 把这些规范写成 Agent Skills，让 AI 先规划再作画，然后由工具脚本测量和修补——背景、像素网格、尺寸、颜色、时序、脚底不能滑步，只重画坏掉的那张。"
+        },
+        {
+          "type": "quote",
+          "text": "You say what you want. The agent asks for what is missing and plans size, view and motion. An AI draws it, the one you already have. You approve the first picture before anything is built on it."
+        },
+        {
+          "type": "p",
+          "text": "结果是，你不需要新 API key，不需要本地 GPU，甚至不需要会画画。README 明确说「One AI subscription is enough」，Codex、Grok 或 Antigravity 都能独立完成；Claude Code 擅长指挥但不会画，所以需要搭配一个会画的。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：从一句话到可玩的小游戏"
+        },
+        {
+          "type": "p",
+          "text": "这是 ASF 最完整的能力：描述一个场景和角色，它生成一张可游玩的 HTML 页面，含地图、碰撞、角色动作。你只需要在会话里说一句，AI 会追问缺失的信息。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "「Use $generate2dmap to make an HD-2D boss battle I can play in the browser: [who] against [what], in [where and when]. [Which parts of it] can break off, and then it fights in another way. First show me four manners to choose from.」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个 HTML 文件，可直接在浏览器里玩的 Boss 战，支持部件破坏后改变攻击方式。"
+        },
+        {
+          "type": "code",
+          "code": "Use $generate2dmap to make an HD-2D boss battle I can play in the browser: a stone lantern giant against a fox swordswoman, in a bamboo wood at full moon. Its arm can break off, and then it breathes blue fire instead. First show me four manners to choose from.",
+          "caption": "来源：README「What to say」节"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：从一张静态图扩展成完整精灵集"
+        },
+        {
+          "type": "p",
+          "text": "如果你已经有一张满意的角色立绘，ASF 能把它变成带动作的精灵集：待机、行走、奔跑、攻击、跳跃、受伤，每个动作一个片段，导出为 PNG 序列帧或 Godot 4 工程。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一张 hero.png 和一句动作描述，例如「从蓄力到收招，每只手做什么」。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "六个动作的精灵集，HD 或像素风格，附时序数据，可直接导入 Godot。"
+        },
+        {
+          "type": "code",
+          "code": "Use $generate2dsprite on my finished sprite hero.png and let the image model design an attack from key drawings, no video clip: [what happens, from the wind-up to the way back to standing, and what each hand does]. Show me the six key drawings before you go on.",
+          "caption": "来源：README「What to say」节"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：生成可交互的物件与地图"
+        },
+        {
+          "type": "p",
+          "text": "不只是角色，ASF 还能做会转、会受光、会破碎的物件，以及带碰撞的地图，导出为 Tiled、Godot 4 或 LDtk 格式。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "「Use $generate2dmap to make a living map from above that I can walk through in the browser: [a place], [when], made of [two or three materials]. Only there one finds [three things].」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一张可走动的俯视地图，含碰撞数据，导出为 Tiled 或 LDtk 工程。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "ASF 的架构是「Agent Skills + 工具脚本」两层。Skills 层是给 AI 的指令集，定义输入输出和流程；工具层是 Python 脚本，负责测量、修补和导出。"
+        },
+        {
+          "type": "p",
+          "text": "核心机制在 README「How it works」节有明确描述，四步流程："
+        },
+        {
+          "type": "list",
+          "items": [
+            "你说要什么，Agent 追问缺失信息，规划尺寸、视角和运动；",
+            "已有的 AI 画图，你先批准第一张，之后的一切才基于它构建；",
+            "工具测量并修补：背景、像素网格、尺寸、颜色、时序、脚底防滑，只重画坏帧；",
+            "输出引擎可用文件：PNG 帧和带时序的图集、Aseprite、Godot 4、WebM/MP4、Tiled/LDtk 地图、单个 HTML 可玩页面。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "值得注意的是「先批准再构建」这一设计：它把人的审美判断放在最前面，避免 AI 在错误基础上浪费大量生成配额。README 也提醒，工具无法判断手和脸的好坏，需要人自己看。"
+        },
+        {
+          "type": "p",
+          "text": "安装方式暴露了它的宿主结构：Claude Code 走插件市场，Codex/Grok/Antigravity 走 `tools/install_skills.py` 脚本，按 `--host` 参数安装到对应 CLI。这说明 Skills 是跨宿主复用的，同一套指令可以跑在多个编码 Agent 上。"
+        },
+        {
+          "type": "p",
+          "text": "依赖方面，核心只需要 numpy、Pillow、scipy；视频片段需要 ffmpeg 5.1+，HD-2D 战斗和横版卷轴需要 Blender 4.2+。这些在 README「Quickstart」和「All requirements」中有明确说明。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装分两条路径。如果你用 Claude Code，走插件市场；如果你用 Codex、Grok 或 Antigravity，走 git clone 加安装脚本。"
+        },
+        {
+          "type": "code",
+          "code": "# Claude Code 插件方式\nclaude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills\nclaude plugin install agent-sprite-forge@agent-sprite-forge\npython -m pip install \"numpy>=1.26\" \"Pillow>=10.1\" \"scipy>=1.11\"\n\n# Codex / Grok / Antigravity 方式\ngit clone https://github.com/0x0funky/agent-sprite-forge.git\ncd agent-sprite-forge\npython -m pip install -r requirements.txt\npython tools/install_skills.py --apply --host codex    # Grok: --host grok   Antigravity: --host agents",
+          "caption": "来源：README「Quickstart」节"
+        },
+        {
+          "type": "p",
+          "text": "安装后，打开新会话，直接说你要什么。AI 会调用你已登录的 Codex、Antigravity 或 Grok CLI 来画画，API key 是可选的。"
+        },
+        {
+          "type": "code",
+          "code": "Use $generate2dsprite to make a master still of [who] for a 2D [kind of game], side view, facing right. Show me three takes. Then use $video2dsprite to turn the one I approve into idle, run, attack and hurt, and export it for Godot.",
+          "caption": "来源：README「What to say」节"
+        },
+        {
+          "type": "sub",
+          "text": "注意事项"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要先登录至少一个会画画的 CLI（Codex、Grok 或 Antigravity），Claude Code 单独用不了，因为它不会画；",
+            "视频片段需要 ffmpeg 5.1 或更新，HD-2D 战斗和横版卷轴需要 Blender 4.2 或更新，按需安装；",
+            "可玩页面是网页而非引擎工程，官方只在 Chrome 和 Edge（Windows 单机）上测试过，跨平台兼容性需自行验证。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 共 12 个**：项目创建于 2026-04-23，最近推送为 2026-12-28，活跃度尚可，但 12 个未关闭项意味着维护者可能无法及时响应所有反馈。若你依赖快速修复，需自行评估 issue 列表中的具体问题是否影响你的工作流。",
+            "**最新 Release v1.1.3（2026-12-28）**：版本号仍为 1.x，且 README 提到「We're thinking about a browser version」，说明功能仍在演进，接口可能变化。升级前务必阅读 [Releases 页面](https://github.com/0x0funky/agent-sprite-forge/releases) 的变更日志，确认没有破坏性变更。",
+            "**README 明确列出工具链依赖**：生成动画需要 ffmpeg 5.1 或更新，HD-2D 战斗与侧滚场景需要 Blender 4.2 或更新。这些是外部二进制，若你的环境缺失，相关功能将不可用。安装前先检查依赖，避免中途失败。",
+            "**安全要求**：README 指出「API keys are optional」，但需要你已登录 Codex、Grok 或 Antigravity CLI。这意味着工具会调用你本地的 CLI 凭据，不会额外要求 API key，但请确保 CLI 会话权限最小化，不要在不信任的环境中运行。",
+            "**README 自述「Playable pages are web pages, not engine projects」**：生成的可玩页面是单 HTML 文件，仅在 Chrome 和 Edge 上于一台 Windows PC 测试过。跨浏览器、跨平台兼容性未验证，若你的目标平台不同，需自行测试。",
+            "**README 提示「Look at hands and faces yourself: the tools cannot judge them」**：工具无法自动判断手部与面部细节，需要人工审查。若你追求高精度美术，不能全自动流水线作业。",
+            "**项目主页缺失**：仓库未提供独立主页，README 中链接指向外部站点（如 asf.suixu.ai 的问卷、x.com 的社交媒体）。这可能是个人或小团队项目，长期维护可持续性存疑。",
+            "**商业推广迹象**：README 明确写着「Using ASF in your product? We can adapt and maintain it for you」并附有联系邮箱 hello@suixu.ai。这显示项目背后有商业意图，但许可证为 MIT，开源部分仍可自由使用；若你计划嵌入商业产品，需留意未来是否出现闭源附加组件。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类候选筛选"
+        },
+        {
+          "type": "p",
+          "text": "按 GitHub 同类搜索，四个候选中只有两个真正解决「Agent Skills 生成内容」这一同类问题：samber/cc-skills-golang 和 Nanako0129/sepia。hex/claude-council 是「多 Agent 协作咨询」工具，nanaism/yomiyasu 是「日文润色」技能，均不解决同一类问题，故不列入。"
+        },
+        {
+          "type": "kv",
+          "k": "samber/cc-skills-golang",
+          "v": "仓库：https://github.com/samber/cc-skills-golang；星数 4216；许可证 MIT；最近推送 2026-12-01。这是一个 Go 语言的 Agentic Skills 集合，面向 Claude Code 等兼容 Agent，解决「生成代码」而非「生成 2D 游戏美术」的问题。"
+        },
+        {
+          "type": "kv",
+          "k": "Nanako0129/sepia",
+          "v": "仓库：https://github.com/Nanako0129/sepia；星数 4162；许可证 MIT；最近推送 2026-12-07。这是一个「去 AI 化写作」技能，适用于任何 Agent Skills 兼容的 Agent，解决「写作润色」而非「生成游戏美术」的问题。"
+        },
+        {
+          "type": "p",
+          "text": "**选择判据**：若你的需求是「将文字请求转成 2D 游戏美术资源（角色、动作、地图、可玩页面）」，且你已订阅 Claude Code、Codex、Grok 或 Antigravity 之一，则本项目（agent-sprite-forge）是唯一直接覆盖该场景的成熟选择。若你需要 Go 代码生成技能，选 samber/cc-skills-golang；若你需要写作润色技能，选 Nanako0129/sepia。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**独立游戏开发者或美术原型团队**：已有 AI 订阅（Codex/Grok/Antigravity），需要快速生成像素风角色、动作帧或可玩地图原型，且能接受人工审查手部与面部细节。",
+            "**需要与 Godot、Tiled、LDtk 等引擎集成的开发者**：README 明确输出 PNG 帧、Aseprite、Godot 4、WebM/MP4、Tiled/LDtk 格式，适合已有管线但缺美术资源的项目。",
+            "**对 MIT 许可证友好的商业项目**：可自由嵌入，但需自行验证跨浏览器兼容性，并留意维护者可能提供的商业支持服务。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**没有 AI CLI 订阅的用户**：README 强调「One AI subscription is enough」，但需要你已登录 Codex、Grok 或 Antigravity CLI。若没有这些订阅，工具无法工作，API key 也非必需。",
+            "**需要严格跨平台、跨浏览器一致性的生产环境**：可玩页面仅在 Chrome 和 Edge 上于一台 Windows PC 测试过，且工具依赖 ffmpeg 5.1+ 和 Blender 4.2+，若你的部署环境不满足，功能会受限。",
+            "**追求全自动、零人工审查的流水线**：README 明确要求人工检查手部和面部，且工具无法自动判断这些细节。若你的流程无法加入人工质检环节，产出质量可能不达标。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/0x0funky/agent-sprite-forge)",
+            "[README](https://github.com/0x0funky/agent-sprite-forge/blob/main/README.md)",
+            "[Releases 页面](https://github.com/0x0funky/agent-sprite-forge/releases)",
+            "[Issues 页面](https://github.com/0x0funky/agent-sprite-forge/issues)",
+            "[替代候选：samber/cc-skills-golang](https://github.com/samber/cc-skills-golang)",
+            "[替代候选：Nanako0129/sepia](https://github.com/Nanako0129/sepia)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-29。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "0x0funky/agent-sprite-forge",
+    "stars": 10585,
+    "language": "Python",
+    "license": "MIT",
+    "lastCommit": "2026-12-28",
+    "openIssues": 12,
+    "version": "v1.1.3",
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 1490,
+      "unit": "今日"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2052,
+    "codeBlocks": 4,
+    "minutes": 8.1,
+    "asOf": "2026-12-29"
+  }
+}

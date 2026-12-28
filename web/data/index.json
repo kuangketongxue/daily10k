@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "issues": [
+    {
+      "date": "2026-12-29",
+      "title": "Agent Sprite Forge：让 AI 画游戏素材，从一张图到一整局游戏",
+      "oneLiner": "为 Claude Code、Codex、Grok 和 Antigravity 准备的 Agent Skills 集合，把一句自然语言请求变成可游玩的 2D 游戏素材，甚至整个 HTML 游戏。",
+      "category": "AI Agent · 游戏开发 · 2D 美术 · 像素画",
+      "stars": 10585,
+      "repo": "0x0funky/agent-sprite-forge",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-28",
       "title": "Agent Reach：给 AI 装上「眼睛」，读懂全网 14 个渠道",
