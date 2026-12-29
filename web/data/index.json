@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "issues": [
+    {
+      "date": "2026-12-30",
+      "title": "everything：把全世界软件重做一遍，从 Excel 到 Photoshop 的开源替代",
+      "oneLiner": "一个以 MIT 协议开源的巨型仓库，内含 34 款可自托管的办公、创意与协作应用，目标是用开源替代全部专有软件。",
+      "category": "开源替代 · 办公套件 · 创意工具 · 创业",
+      "stars": 17067,
+      "repo": "HeyPuter/everything",
+      "lenses": [
+        "创业"
+      ]
+    },
     {
       "date": "2026-12-29",
       "title": "Agent Sprite Forge：让 AI 画游戏素材，从一张图到一整局游戏",

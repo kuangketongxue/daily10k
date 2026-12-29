@@ -1,0 +1,272 @@
+{
+  "date": "2026-12-30",
+  "title": "everything：把全世界软件重做一遍，从 Excel 到 Photoshop 的开源替代",
+  "oneLiner": "一个以 MIT 协议开源的巨型仓库，内含 34 款可自托管的办公、创意与协作应用，目标是用开源替代全部专有软件。",
+  "category": "开源替代 · 办公套件 · 创意工具 · 创业",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "中小团队与独立开发者常被两件事卡住：一是买不起 Adobe 全家桶和 Microsoft 365 的订阅，二是即便买得起，也拿不到源码，无法按业务定制。everything 的解法很直接——把专有软件的开源替代品集中在一个仓库里，从 Office 到 Photoshop 都重做一遍。"
+        },
+        {
+          "type": "p",
+          "text": "项目 README 开篇即声明立场：「The Everything Project is an effort to rebuild and open-source the world's software from scratch. From Office to Slack and Photoshop to AutoCAD, we are recreating free, open-source alternatives to all proprietary software.」这不是一个工具，而是一整面应用墙。"
+        },
+        {
+          "type": "p",
+          "text": "对创业者来说，这意味着基础设施成本可以压到极低。以表格软件为例，Spreadsheet 对标 Microsoft Excel、Google Sheets 与 Apple Numbers；设计侧有 Photo Studio 对标 Photoshop、Vector Studio 对标 Illustrator；工程侧有 CAD 对标 AutoCAD。每款应用都提供在线试用链接与独立源码目录，可以单独部署，不必一次扛起全部 34 款。"
+        },
+        {
+          "type": "p",
+          "text": "仓库热度印证了需求：截至本次抓取，GitHub 星数 17,067，Fork 1,658，今日新增 865 星，位列 Trending 日榜第 10。未关闭的 Issue 与 PR 共 96 个，说明社区正在积极反馈。项目采用 MIT 许可证，商用与二次分发基本没有法律障碍。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：做垂直 SaaS 的底座"
+        },
+        {
+          "type": "p",
+          "text": "创业者若想做一个面向某个行业的在线表格或文档工具，不必从零写编辑器。直接取用 Spreadsheet 或 Documents 的源码，改品牌、接自己的后端，即可获得一个可用的前端。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 Node.js 22.12+ 环境，以及 `npm install` 的几分钟等待"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一个可本地运行、可二次分发的表格应用，源码在 `src/spreadsheet/`，在线版在 spreadsheet.puter.com"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/HeyPuter/everything.git\ncd everything/src/spreadsheet\nnpm install\nnpm run dev",
+          "caption": "来源：README「Getting started」"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：替换内部工具链中的专有软件"
+        },
+        {
+          "type": "p",
+          "text": "团队内部常用的白板、邮件客户端、日历、签名工具，在仓库里都有对应目录：Whiteboard 对标 Miro 与 FigJam，Email 对标 Gmail 与 Outlook，Signatures 对标 DocuSign。自托管这些应用，可以避免员工数据经过第三方 SaaS。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "服务器资源与域名，以及按需挑选的若干应用目录"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "一套可自托管的协作套件，覆盖会议、聊天、联系人、日历与电子签名"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：做创意工具的替代教学环境"
+        },
+        {
+          "type": "p",
+          "text": "设计类课程或培训如果买不起正版 Adobe，可以用 Photo Studio、Video Studio、Audio Studio 与 Music Studio 搭一个练习环境。它们分别对标 Photoshop、Premiere Pro、Audition 与 FL Studio，学生接触到的操作逻辑与主流软件相近。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一台能跑 Node.js 的机器，以及教学用的素材文件"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "可离线练习的图像、视频与音频编辑界面，源码在 `src/photo-studio/` 等目录"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "everything 是一个 mono-repository，即单仓库多应用。README 明确写道：「This is a mono-repository containing all the applications and tools developed under the project.」每个应用在 `src/` 下有自己的子目录，例如 `src/spreadsheet/`、`src/documents/`、`src/cad/`。"
+        },
+        {
+          "type": "p",
+          "text": "架构上可以类比为一个「应用墙」：每个格子是一块独立砖头，共享同一套构建与运行约定。目录结构即模块边界，`src/[app-name]` 是统一入口，`npm run dev` 在任意子目录内启动对应应用。这种设计让团队可以只克隆仓库、进入一个子目录、安装依赖并运行，而不需要先搭一个微前端框架。"
+        },
+        {
+          "type": "p",
+          "text": "技术栈以 JavaScript 为主（GitHub 语言统计显示 JavaScript 占绝对多数），运行环境要求 Node.js 22.12 或更新。仓库未提供正式 Release，也没有独立主页，说明项目仍处于快速迭代期；版本管理与分发主要依赖 Git 仓库本身。"
+        },
+        {
+          "type": "p",
+          "text": "值得注意的是，仓库话题标签包括 adobe、cad、microsoft、office、photoshop、saas、spreadsheet。这些标签既标明了替代对象，也暗示了项目对 SaaS 形态的重视——多数应用都提供在线试用链接，如 spreadsheet.puter.com、ps.puter.com、cad.puter.com。"
+        },
+        {
+          "type": "p",
+          "text": "与同类项目相比，everything 的差异化在于覆盖面而非单一功能。qax-os/excelize 是 Go 语言写的 Excel 读写库，星数 21,200，专注于文件格式；everything 则把表格、文档、演示、白板、PDF、笔记、数据库、邮件、日历、设计、音视频、CAD 等 34 个应用放进同一仓库。对于需要多产品线协同的团队，这种「一站式」结构能减少维护多个仓库的成本。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "安装与运行的最小路径如下，来源为 README「Getting started」章节。"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/HeyPuter/everything.git\ncd everything/src/[app-name]\nnpm install\nnpm run dev",
+          "caption": "来源：README「Getting started」"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要 Node.js 22.12 或更新版本，旧版 Node 可能无法解析部分依赖；",
+            "`[app-name]` 必须替换为 `src/` 下实际存在的目录名，例如 `spreadsheet`、`documents`、`photo-studio`；",
+            "仓库暂无正式 Release，建议直接使用 Git 克隆，不要依赖 npm 包分发。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "若只想快速体验而不部署，README 为每款应用提供了在线试用链接，例如 Spreadsheet 在 spreadsheet.puter.com，Photo Studio 在 ps.puter.com。在线版与源码版功能一致，适合先验证再决定是否自托管。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "「未关闭的 Issue 与 PR 共 96 个」——这个数字对两个月大的仓库不算低，说明维护者尚未形成稳定的响应节奏。你要注意：提了 bug 或功能请求，可能长时间无人回应，不能指望社区快速修复。",
+            "「最新 Release 为无，仓库创建于 2026-10-13，最近推送为 2026-12-18」——项目仍处于开发者预览阶段，没有版本号承诺，也没有变更日志。你要注意：接口随时可能大改，升级前必须看提交记录，不能锁定某个版本长期使用。",
+            "「README 要求 Node.js 22.12 或更新」——这是硬性环境门槛。你要注意：老旧的 LTS 环境跑不起来，部署前先确认 Node 版本，否则 `npm install` 或 `npm run dev` 会直接失败。",
+            "「README 明确说这是「从零重建全球软件」的宏大叙事，但未提供任何稳定性、性能或安全审计声明」——你要注意：生产环境使用前，必须自行做压力测试和安全审查，不能因为 MIT 许可证就默认代码可信。",
+            "「仓库话题含 adobe、photoshop、office、saas，且 README 中每个应用都链到 puter.com 的在线试用地址」——这有借开源推广商业托管服务的嫌疑。你要注意：如果自托管，需确认这些在线链接是否只是演示，不会把数据发到外部服务；若依赖其云功能，要评估供应商锁定风险。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目筛选"
+        },
+        {
+          "type": "p",
+          "text": "候选里只有 **qax-os/excelize** 真正解决「读写 Excel 电子表格」这一类问题，其余三个——ventuz（实时 3D 演示）、Microsoft-Activation-Scripts（激活工具）、LKY_OfficeTools（Office 激活）——与「从零重建办公软件」不是同一类问题，不纳入。"
+        },
+        {
+          "type": "kv",
+          "k": "仓库",
+          "v": "[qax-os/excelize](https://github.com/qax-os/excelize)"
+        },
+        {
+          "type": "kv",
+          "k": "星数",
+          "v": "21200"
+        },
+        {
+          "type": "kv",
+          "k": "许可证",
+          "v": "BSD-3-Clause"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新",
+          "v": "2026-12-29"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景",
+          "v": "Go 语言里读写 XLSX/XLSM 等格式的库，适合后端批量生成或解析表格，但它是库不是完整应用。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你的目标是拿到一个**可用的电子表格应用**（界面、公式、协作），选本项目；如果只是要在 Go 服务里**读写 .xlsx 文件**，选 excelize。两者不是同一层，不能互相替代。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "想快速搭一个内部演示、原型或教学环境的人——README 提供 `git clone` 后直接 `npm install && npm run dev` 的路径，且 MIT 许可允许自由修改。",
+            "愿意接受频繁变更、能跟进提交记录的前端开发者——项目活跃（最近推送 2026-12-18），但无正式 Release，适合把代码当参考或实验场。",
+            "需要同时评估多类替代品（Office、协作、创意工具）的团队——单仓库集中了 30+ 应用入口，便于横向对比。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "生产环境的关键业务——没有正式 Release、没有稳定性承诺、96 个未关闭 Issue/PR，风险不可控。",
+            "对数据安全有合规要求的行业——README 未提供安全审计，且各应用默认链到 puter.com 在线服务，数据流向不透明。",
+            "需要长期版本锁定或企业支持的人——无版本号、无 LTS 策略，无法做可追溯的升级计划。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/HeyPuter/everything)",
+            "[README](https://github.com/HeyPuter/everything#readme)",
+            "[Issues 页面](https://github.com/HeyPuter/everything/issues)",
+            "[Releases 页面](https://github.com/HeyPuter/everything/releases)",
+            "[excelize 仓库首页](https://github.com/qax-os/excelize)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-30。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "HeyPuter/everything",
+    "stars": 17067,
+    "language": "JavaScript",
+    "license": "MIT",
+    "lastCommit": "2026-12-18",
+    "openIssues": 96,
+    "trending": {
+      "window": "日榜",
+      "rank": 10,
+      "gained": 865,
+      "unit": "今日"
+    },
+    "lenses": [
+      "创业"
+    ]
+  },
+  "stats": {
+    "chars": 1838,
+    "codeBlocks": 2,
+    "minutes": 6.1,
+    "asOf": "2026-12-30"
+  }
+}
