@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-31",
+  "title": "cursor/plugins：官方插件仓库，把 Cursor 变成可组合的工作台",
+  "oneLiner": "Cursor 官方插件仓库，收录 80 余个插件，覆盖开发工具、SaaS 集成与生产力场景，为开发者提供可组合的 AI 工作流。",
+  "category": "AI 编程 · 插件生态 · 开发者工具",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Cursor 用户常遇到两类问题：一是内置能力不足以覆盖日常开发中的碎片化任务，比如查邮件、看日历、跑 CI 检查；二是社区插件分散、质量参差，缺乏统一规范。cursor/plugins 仓库以官方身份集中管理插件，每个插件是仓库根目录下的独立目录，自带 `.cursor-plugin/plugin.json` 清单，让安装、更新与协作有章可循。"
+        },
+        {
+          "type": "p",
+          "text": "仓库收录的插件横跨多个类别：从「Developer Tools」里的 `thermos`（深度安全与正确性审查）、`orchestrate`（并行云代理任务编排），到「Integrations」里的 `github`、`salesforce`、`playwright`，再到「Productivity」里的 `gmail`、`google-calendar`。README 明确写道：**「Official Cursor plugins for popular developer tools, frameworks, and SaaS products.」** 这一定位意味着，用户无需在第三方市场筛选，即可获得官方维护的集成。"
+        },
+        {
+          "type": "p",
+          "text": "对团队而言，该仓库还提供了工作流层面的插件，如 `cursor-team-kit`（CI、代码审查、发布、本地自动化与验证的内部团队工作流）、`continual-learning`（基于转录的增量记忆更新，仅使用高信号要点写入 AGENTS.md）。这些插件将 AI 从「单次问答」推向「持续参与开发流程」，减少重复性人工操作。"
+        },
+        {
+          "type": "p",
+          "text": "值得注意的是，仓库热度极高：截至本次生成时，GitHub Trending 日榜第 1 名，今日新增 2631 星，总星数 32334。但官方未声明许可证，也没有正式 Release，且未关闭的 Issue 与 PR 达 821 个。这意味着项目仍处于快速演进期，使用者应关注更新节奏与社区反馈。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：把 Cursor 变成开发流程的调度中心"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个仓库的路径，以及要执行的检查任务（如代码审查、CI 验证）"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "自动化的审查结果、可合并的 PR 流程，或并行代理的验证报告"
+        },
+        {
+          "type": "code",
+          "code": "# 以 thermos 为例，它提供深度审查与并行子代理\n# 来源：README 中 thermos 插件的描述\n# 实际命令需在 Cursor 中通过插件面板启用后运行\n# 具体用法见插件目录下的 README",
+          "caption": "来源：README 中 thermos 插件描述"
+        },
+        {
+          "type": "p",
+          "text": "`thermos` 被描述为「thermo-nuclear branch review」：它执行深度安全与正确性审查、严格代码质量评分、并行子代理、编排，以及可选的合并就绪 PR 流程。`orchestrate` 则把大型任务分发给并行云代理，内含规划器、工作器、验证器和结构化交接。"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：接入常用 SaaS，让 AI 直接操作业务数据"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "自然语言指令，如「查一下上周的销售线索」"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "来自 Salesforce、HubSpot 或 Google Analytics 的结构化结果"
+        },
+        {
+          "type": "code",
+          "code": "# 以 salesforce 插件为例，它支持查询、创建和更新组织内的记录\n# 来源：README 中 salesforce 插件描述\n# 启用后，可在 Cursor 中直接输入：\"查询最近 10 条机会\"",
+          "caption": "来源：README 中 salesforce 插件描述"
+        },
+        {
+          "type": "p",
+          "text": "仓库收录了超过 30 个第三方集成，覆盖 CRM（Salesforce、HubSpot、Attio）、营销（Klaviyo、Brevo）、会议（Zoom、Gong、Fireflies）、文档（Google Docs、Craft、Gamma）等。这些插件的共同点是：把外部 API 封装成 Cursor 可调用的技能，让 AI 在对话中完成数据检索与写入。"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：构建自己的插件，复用官方规范"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个插件目录，包含 `.cursor-plugin/plugin.json` 清单"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "经过验证的插件结构，可被 Cursor 识别并加载"
+        },
+        {
+          "type": "code",
+          "code": "# create-plugin 插件用于脚手架和验证新的 agent 插件\n# 来源：README 中 create-plugin 插件描述\n# 运行后，它会生成标准目录结构，并检查 plugin.json 是否合规",
+          "caption": "来源：README 中 create-plugin 插件描述"
+        },
+        {
+          "type": "p",
+          "text": "`create-plugin` 是官方提供的脚手架工具，用于生成和验证新插件。`cursor-sdk` 则提供 TypeScript SDK，用于构建应用、脚本和自动化。这两个插件构成了插件开发的入口，适合团队希望将内部流程封装为可复用插件时使用。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "cursor/plugins 的架构核心是「目录即插件」：每个插件是仓库根目录下的独立子目录，内含 `.cursor-plugin/plugin.json` 清单文件。README 明确写道：**「Each plugin is a standalone directory at the repository root with its own `.cursor-plugin/plugin.json` manifest.」** 这一设计让插件之间互不依赖，可以独立开发、测试和发布。"
+        },
+        {
+          "type": "p",
+          "text": "插件分为两类：一类由 Cursor 官方维护（如 `thermos`、`create-plugin`），另一类由社区贡献者维护（如 `continual-learning` 来自 Eric Zakariasson，`pstack` 来自 Lauren Tan）。所有插件共用同一个仓库，但通过目录名区分，例如第三方集成统一放在 `third_party/` 子目录下，如 `third_party/gmail`、`third_party/salesforce`。"
+        },
+        {
+          "type": "p",
+          "text": "从功能上看，插件通过两种机制扩展 Cursor：一是「技能」（skills），即预定义的指令模板，让 AI 知道如何调用外部 API 或执行特定流程；二是「代理」（agents），即独立的 AI 工作流，如 `thermos` 的并行子代理、`orchestrate` 的规划器-工作器-验证器模式。README 中 `origin-apps` 的描述提到「Fetch the live spec first, then follow the Origin rules for credentials, scopes, webhooks, paging, and errors」，说明插件需要遵循外部服务的规范，而非凭空实现。"
+        },
+        {
+          "type": "p",
+          "text": "与替代候选 `EveryInc/compound-engineering-plugin`（★26587，MIT，TypeScript，最近推送 2026-12-30）相比，cursor/plugins 的差异在于：它是官方仓库，覆盖范围更广（80+ 插件），但许可证未声明、无正式 Release。两者都面向 AI 编程工具，但 cursor/plugins 更侧重「开箱即用」的集成，而非单一领域的深度插件。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "由于仓库未提供正式 Release，安装方式以 Git 克隆为主。以下是最小可运行示例："
+        },
+        {
+          "type": "code",
+          "code": "# 克隆仓库（来源：README 仓库地址）\ngit clone https://github.com/cursor/plugins.git\n\n# 进入插件目录，例如 thermos\ncd plugins/thermos\n\n# 查看插件清单（来源：README 中 .cursor-plugin/plugin.json 描述）\ncat .cursor-plugin/plugin.json",
+          "caption": "来源：README 仓库地址与插件结构描述"
+        },
+        {
+          "type": "list",
+          "items": [
+            "插件需在 Cursor 中通过插件面板启用，具体入口因版本而异，官方未在 README 中给出统一命令。",
+            "第三方集成（如 gmail、salesforce）通常需要配置 API 密钥或 OAuth 凭据，请参考各插件目录下的 README。",
+            "仓库未声明许可证，使用前请自行评估合规风险；同时关注 Issues 页面（https://github.com/cursor/plugins/issues）了解已知问题。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "若需快速验证，可先试用 `create-plugin` 生成一个空插件，再逐步添加技能。该插件会校验 `plugin.json` 的格式，帮助新手避开常见错误。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "未关闭的 Issue 与 PR 高达 821 个，而仓库创建于 2026-01-23，距今不足一年。这意味着平均每天新增约 2.3 个待处理事项，维护速度明显跟不上社区反馈。所以你要注意：遇到问题时，别指望官方能快速响应，先自行排查或通过社区 workaround 解决。",
+            "最近一次推送为 2026-12-30，说明项目仍在活跃开发。但仓库没有正式 Release，也没有版本号或语义化版本策略。所以你要注意：任何一次提交都可能引入破坏性变更，生产环境使用前务必锁定 commit 或自行建立快照机制。",
+            "README 未声明许可证。开源项目的许可证缺失意味着法律上默认「保留所有权利」，你无法自由复制、修改或再分发。所以你要注意：如果你的团队需要将插件集成到商业产品中，请先联系 Cursor 官方确认授权，否则存在合规风险。",
+            "仓库定位是「Cursor plugin specification and official plugins」，但大量第三方插件（如 Google 系、Salesforce、HubSpot 等）也混在其中。官方与社区代码混杂，且没有独立的分支或目录隔离。所以你要注意：使用前仔细检查插件来源，避免误将第三方插件当作官方支持。",
+            "README 中多个插件涉及敏感操作，例如 `finance` 插件需要「Securely connect your accounts」，`gmail` 插件可「Search, read, draft, and manage email」。这些插件需要授予高权限的 OAuth 凭证。所以你要注意：在授予凭证前，务必审阅插件源码，确认数据流向，防止凭证被滥用。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "同类项目评估"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "EveryInc/compound-engineering-plugin（[仓库首页](https://github.com/EveryInc/compound-engineering-plugin)）"
+        },
+        {
+          "type": "kv",
+          "k": "星数：",
+          "v": "26587"
+        },
+        {
+          "type": "kv",
+          "k": "许可证：",
+          "v": "MIT"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新：",
+          "v": "2026-12-30"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "官方描述为「Official Compound Engineering plugin for Claude Code, Codex, Cursor, and more」，与 cursor/plugins 同属 AI 编码代理的插件生态，但覆盖面更广，支持多个代理平台，且许可证更宽松。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你需要的是跨平台（Claude Code、Codex、Cursor 等）的工程化插件，且对许可证有明确要求，优先选择 EveryInc/compound-engineering-plugin；如果你需要 Cursor 官方维护的特定集成（如 Google 服务、Salesforce、Gong 等），则选择本项目。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "推荐使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "重度依赖 Cursor 进行日常开发的个人开发者或小团队，需要官方维护的插件来快速接入 Google、GitHub、Salesforce 等外部服务。",
+            "需要标准化插件规范（`.cursor-plugin/plugin.json`）来构建内部工具链的团队，可以借鉴仓库中的 `create-plugin` 脚手架和 `cursor-sdk` 来快速开发自有插件。",
+            "希望探索 AI 编码代理工作流最佳实践的开发者，仓库中 `thermos`、`orchestrate`、`pstack` 等插件提供了可参考的并行化与审查模式。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不建议使用"
+        },
+        {
+          "type": "list",
+          "items": [
+            "对许可证合规有严格要求的商业项目，仓库未声明许可证，直接集成存在法律风险。",
+            "需要稳定版本和长期支持的企业环境，仓库无正式 Release 且变更频繁，无法保证 API 稳定性。",
+            "只需要跨平台插件（如同时支持 Claude Code 和 Codex）的团队，本项目专注于 Cursor，而 EveryInc/compound-engineering-plugin 提供了更广的覆盖。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/cursor/plugins)",
+            "[README](https://github.com/cursor/plugins/blob/main/README.md)",
+            "[Issues 页面](https://github.com/cursor/plugins/issues)",
+            "[Releases 页面](https://github.com/cursor/plugins/releases)",
+            "[EveryInc/compound-engineering-plugin 仓库首页](https://github.com/EveryInc/compound-engineering-plugin)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2026-12-31。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "cursor/plugins",
+    "stars": 32334,
+    "language": "TypeScript",
+    "lastCommit": "2026-12-30",
+    "openIssues": 821,
+    "trending": {
+      "window": "日榜",
+      "rank": 1,
+      "gained": 2631,
+      "unit": "今日"
+    }
+  },
+  "stats": {
+    "chars": 1968,
+    "codeBlocks": 4,
+    "minutes": 7.9,
+    "asOf": "2026-12-31"
+  }
+}

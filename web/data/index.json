@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "issues": [
+    {
+      "date": "2026-12-31",
+      "title": "cursor/plugins：官方插件仓库，把 Cursor 变成可组合的工作台",
+      "oneLiner": "Cursor 官方插件仓库，收录 80 余个插件，覆盖开发工具、SaaS 集成与生产力场景，为开发者提供可组合的 AI 工作流。",
+      "category": "AI 编程 · 插件生态 · 开发者工具",
+      "stars": 32334,
+      "repo": "cursor/plugins",
+      "lenses": []
+    },
     {
       "date": "2026-12-30",
       "title": "everything：把全世界软件重做一遍，从 Excel 到 Photoshop 的开源替代",
