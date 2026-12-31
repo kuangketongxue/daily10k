@@ -1,6 +1,17 @@
 {
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "issues": [
+    {
+      "date": "2027-01-01",
+      "title": "dsh-Go：把编码 Agent 装进口袋，手机也能遥控电脑",
+      "oneLiner": "一个面向开发者的多端客户端，让 DeepSeek Harness 等编码 Agent 在手机本机运行，或通过 SSH 遥控桌面主机。",
+      "category": "AI · 编码 Agent · 跨端客户端 · 移动开发",
+      "stars": 87198,
+      "repo": "ccch1mneyyy/dsh-Go",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2026-12-31",
       "title": "cursor/plugins：官方插件仓库，把 Cursor 变成可组合的工作台",

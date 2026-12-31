@@ -1,0 +1,288 @@
+{
+  "date": "2027-01-01",
+  "title": "dsh-Go：把编码 Agent 装进口袋，手机也能遥控电脑",
+  "oneLiner": "一个面向开发者的多端客户端，让 DeepSeek Harness 等编码 Agent 在手机本机运行，或通过 SSH 遥控桌面主机。",
+  "category": "AI · 编码 Agent · 跨端客户端 · 移动开发",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "编码 Agent 的日常使用有一个结构性矛盾：模型和工具链跑在开发机上，但人并不总在开发机前。通勤、会议间隙、外出时想查看一个长任务的进度、审批一条命令、补一句指令，往往只能等回到电脑。现有做法是 SSH 到终端，或者用聊天软件转发，前者在手机上体验差，后者会丢失会话上下文与工具调用状态。"
+        },
+        {
+          "type": "p",
+          "text": "dsh-Go 把这个问题拆成两半：一半是在手机本机跑起 Agent 运行时，另一半是把桌面主机上的 Agent 会话接到手机界面。README 对它的定位是「A community client for DeepSeek Harness and other coding agents」，覆盖 Android、iOS、HarmonyOS、Windows、macOS、Linux 六个平台。它不是新的模型，也不是新的 Agent 框架，而是一个客户端层。"
+        },
+        {
+          "type": "quote",
+          "text": "Chat with DSH natively on your phone, or switch to Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Qwen Code, Goose, Pi, and custom ACP agents in the same UI."
+        },
+        {
+          "type": "p",
+          "text": "这句话点明了它的核心主张：同一个界面里切换多个 Agent，而不是为每个 Agent 装一个 App。对开发者而言，这意味着会话、模型渠道、插件和审批队列可以集中管理。README 还提到「Enter an API key once under Model Channels to share it across compatible agents」，即密钥只配一次，在兼容 Agent 间复用。"
+        },
+        {
+          "type": "p",
+          "text": "需要说明的是，项目热度很高但成熟度仍在爬坡：仓库 87198 星、3593 Fork，同时有 2305 个未关闭的 Issue 与 PR。这个比例说明社区反馈量大，也说明维护压力大。把它放进生产工作流之前，应先在非关键任务上验证。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "手机本机运行 Agent"
+        },
+        {
+          "type": "p",
+          "text": "Android、iOS、HarmonyOS 三个移动端都内置了本地运行时。README 写明 Android（Ubuntu）、iOS（NodeMobile + 可选 Alpine Linux）、HarmonyOS（Node + 可选 Linux）各自打包了 DSH 0.3.0-rc.2。适合的场景是：没有开发机在附近时，直接在手机上开一个会话处理小任务。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一个 API Key，以及一段自然语言任务描述"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "在手机本地运行的 Agent 会话，支持运行中插话、排队消息、语音输入"
+        },
+        {
+          "type": "sub",
+          "text": "遥控桌面主机上的 Agent"
+        },
+        {
+          "type": "p",
+          "text": "这是更贴近日常开发的一类用法。桌面端捆绑 Node 22 与一个加密的局域网网关，手机扫码配对后即可连上；也可以切到 SSH，连到没有安装 DSH 的机器。README 的原话是「connect over SSH even to machines that do not have DSH installed」。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "桌面主机的局域网地址或 SSH 凭据"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "手机上可操作的远程会话，可在原生 UI 与官方 Web UI 之间切换同一会话"
+        },
+        {
+          "type": "code",
+          "code": "nix-shell -p appimage-run\nappimage-run ./dist/dsh-go-linux-x64-VERSION.AppImage",
+          "caption": "来源：README 的 NixOS / Nix 安装小节，用于在 NixOS 上运行 AppImage"
+        },
+        {
+          "type": "sub",
+          "text": "多 Agent 协同：Agent Hive"
+        },
+        {
+          "type": "p",
+          "text": "README 描述的 Agent Hive 把手机、Windows PC、Mac、Linux 服务器上的 Agent 放到一张蜂窝地图上，并明确「There is no fixed boss — every agent talks on equal footing」。可以开一个房间，在共享任务板上拆分工作，或让各 Agent 独立思考，权限按座位配置，等待人工确认的命令进入统一队列。"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "多个设备上的 Agent 实例，以及一个共享任务"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "按座位分配权限的协同房间，以及集中式的审批队列"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "从 README 与仓库结构看，dsh-Go 是一个 Flutter 应用外壳，内部按平台拆成 app/android、app/ios、app/ohos 等目录，桌面端另有 docs/design/desktop.md 描述设计。运行时不是从零写的，而是把上游 Agent 运行时打包进来：移动端分别使用 Ubuntu、NodeMobile、Node 等载体，桌面端统一捆绑 Node 22。"
+        },
+        {
+          "type": "p",
+          "text": "可以把它类比成一个「多协议适配器加统一前端」。前端负责会话、审批、插件市场、MCP 管理这些交互；适配层负责把不同 Agent 的协议翻译成同一套界面事件。README 中提到的 custom ACP agents 说明它支持通过 ACP 协议接入自定义 Agent，这是多 Agent 共存的协议基础。"
+        },
+        {
+          "type": "p",
+          "text": "连接方式分三层。第一层是本机运行时，移动端首次启动时选择「This phone」即可启用；第二层是局域网网关，桌面端内置加密网关，手机扫码配对；第三层是 SSH 或 DSHarness Remote 插件，用于跨网络访问。README 明确 remote-only 与 Tavern-only 两种模式会跳过本地运行时，这对低配设备是实际可用的降级路径。"
+        },
+        {
+          "type": "p",
+          "text": "插件与工具集成是另一条主线。README 列出内置 Plugin Market、飞书/企业微信/钉钉/Notion/Linear 的连接器，以及原生 MCP 服务器管理，并支持从 Codex 和 Claude Code 导入配置。手机控制能力是可选项，依赖 Android 的无障碍/Shizuku、iOS 的 CoreDevice/XCTest、HarmonyOS 的系统动作，且「Sensitive steps like passwords and payments stay blocked by default」。"
+        },
+        {
+          "type": "p",
+          "text": "需要指出，README 的架构描述较简略，docs/architecture.md 的具体模块划分本次未展开，因此上述分层是基于 README 表述与目录名的归纳，而非官方架构图的逐条复述。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "最快的方式是下载预编译包，而不是从源码构建。Android 需要 8.0 及以上且支持 arm64-v8a；iOS 需要 15.0 及以上，提供的是未签名 IPA，需要自行签名；HarmonyOS 需要 7.0 / API 26 及以上，提供未签名 HAP 侧载。桌面端 Windows x64 解压即用，macOS 13 及以上提供 Apple silicon 与 Intel 两个 dmg，Linux x64 提供 AppImage 与 tar.gz。"
+        },
+        {
+          "type": "code",
+          "code": "git clone https://github.com/ccch1mneyyy/dsh-go.git && cd dsh-go\nbash tooling/setup-toolchain.sh && source tooling/env.sh\nbash runtime/build-runtime.sh arm64-v8a\nbash tooling/build-apk.sh -f arm64 --no-companion",
+          "caption": "来源：README 的 Build from source 小节，Android arm64 构建流程"
+        },
+        {
+          "type": "p",
+          "text": "首次启动会要求选择运行模式：This phone、Remote host 或 Tavern only。选择 Remote host 时，桌面端会展示二维码，手机扫码完成局域网配对。模型密钥在 Model Channels 中配置一次，兼容的 Agent 可共享。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Android 安装报 PackageInfo is null 时，先确认系统为 8.0 以上且支持 arm64-v8a，再核对 APK 文件大小是否与 Release 一致；32 位 armeabi-v7a 设备无法安装。",
+            "macOS 构建未经 Apple 公证，首次启动被拦截后需在「系统设置 › 隐私与安全性」中选择「仍要打开」。",
+            "许可证为 AGPL-3.0，若计划将代码用于对外提供的服务或分发修改版本，需先评估合规义务。",
+            "仓库当前有 2305 个未关闭的 Issue 与 PR，建议先在非关键任务上试用，并保留旧版本安装以保全本地数据。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "同类项目可作横向参考：saya-ch/dsh-mobile（1194 星，Apache-2.0）同样面向 DeepSeek Harness 的远程访问，提供 Android App 与 iOS PWA；kenryu42/cc-safety-net（2337 星，MIT）则在 Agent 执行前拦截破坏性命令，与 dsh-Go 的默认敏感操作拦截形成互补。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "仓库热度很高，但维护压力同样明显。以下事实均来自 [仓库首页](https://github.com/ccch1mneyyy/dsh-Go) 与 [Issues 页面](https://github.com/ccch1mneyyy/dsh-Go/issues)。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "**未关闭 Issue 与 PR 共 2305 个**，而仓库创建于 2026-10-25、最近推送 2026-12-31，两个多月内积压量已超过两千。所以你要注意：遇到问题时，官方响应时间不可预期，不要把关键路径押在 issue 修复上。",
+            "**最近一次推送为 2026-12-31，最新 Release 为 v2.3.3（2026-12-23）**，更新频率高。所以你要注意：版本迭代快意味着接口与行为可能变化，生产环境应锁定具体版本号，不要盲目跟随 latest。",
+            "**README 未标注「开发者预览」或「频繁破坏性变更」字样，但版本号已到 v2.3.3 且处于高频迭代期**。所以你要注意：官方未披露稳定性承诺，升级前应在测试设备验证。",
+            "**README 明确列出平台与安装限制**：Android 需 8.0+ 且支持 `arm64-v8a`，纯 32 位 `armeabi-v7a` 设备无法安装；iOS 需 15.0+ 且为未签名 IPA，需自行签名；macOS 构建未经 Apple 公证，首次启动需在系统设置中「仍要打开」。所以你要注意：老旧设备、企业签名受限环境可能无法使用。",
+            "**README 提到手机控制功能的安全边界**：Android 无障碍 / Shizuku、iOS CoreDevice / XCTest、HarmonyOS 系统动作等自动化能力为可选，密码与支付等敏感步骤默认被阻止。所以你要注意：开启自动化前应确认默认拦截策略符合你的合规要求，不要自行放宽。",
+            "**许可证为 AGPL-3.0**，且仓库同时提供商业下载页 [项目主页](https://go.chimneys.ai)。所以你要注意：若将代码用于对外提供的服务，AGPL 的传染性条款需要法务评估；同时应确认商业下载页与开源仓库的边界。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在同类候选中，只有 [saya-ch/dsh-mobile](https://github.com/saya-ch/dsh-mobile) 与本项目解决的是同一类问题：把 DeepSeek Harness 的访问能力带到移动端与远程通道。其余候选（Agent OS、任务看板、命令安全拦截）属于不同问题域，不列入替代。"
+        },
+        {
+          "type": "sub",
+          "text": "saya-ch/dsh-mobile"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "[saya-ch/dsh-mobile](https://github.com/saya-ch/dsh-mobile)"
+        },
+        {
+          "type": "kv",
+          "k": "星数：",
+          "v": "1194"
+        },
+        {
+          "type": "kv",
+          "k": "许可证：",
+          "v": "Apache-2.0"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新：",
+          "v": "2026-12-30"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "需要以插件形式接入 DeepSeek Harness 的远程访问，支持局域网、Tailscale、cpolar、cloudflared、FRP、iroh 等 7 种通道，并提供 iPhone/iPad PWA 网页推送与 Windows 客户端；技术栈为 TypeScript，许可证条款比 AGPL 宽松。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：如果你的核心诉求是「远程通道 + 轻量插件 + 宽松许可证」，选 dsh-mobile；如果你需要「手机本机运行 Agent 运行时、多 Agent 统一界面、跨设备 Agent Hive 协作」，选本项目。两者可以并存，但不要同时在同一台设备上重复配置远程通道。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "适合"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要在 Android / iOS / HarmonyOS 手机上直接运行或遥控 DSH、Claude Code、Codex 等 Agent 的个人开发者与小团队，且能接受高频版本迭代。",
+            "已有 DeepSeek Harness 使用经验、希望把多台设备上的 Agent 纳入统一界面与任务看板的用户。",
+            "愿意自行处理未签名 IPA、未公证 macOS 构建、AGPL 合规评估等工程与法务细节的技术决策者。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不适合"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要稳定 SLA 或依赖 issue 响应排期的企业生产环境：2305 个未关闭 Issue 与 PR 说明维护带宽有限。",
+            "仅有 32 位 `armeabi-v7a` Android 设备、或无法自行签名 iOS 包的用户：README 已明确这些路径不可用。",
+            "对许可证传染性敏感、计划将代码嵌入闭源商业产品的团队：AGPL-3.0 需要法务先行评估。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/ccch1mneyyy/dsh-Go)",
+            "[README](https://github.com/ccch1mneyyy/dsh-Go/blob/main/README.md)",
+            "[Releases 页面](https://github.com/ccch1mneyyy/dsh-Go/releases)",
+            "[Issues 页面](https://github.com/ccch1mneyyy/dsh-Go/issues)",
+            "[项目主页](https://go.chimneys.ai)",
+            "[saya-ch/dsh-mobile 仓库首页](https://github.com/saya-ch/dsh-mobile)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2027-01-01。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "ccch1mneyyy/dsh-Go",
+    "stars": 87198,
+    "language": "Dart",
+    "license": "AGPL-3.0",
+    "lastCommit": "2026-12-31",
+    "openIssues": 2305,
+    "version": "v2.3.3",
+    "trending": {
+      "window": "周榜",
+      "rank": 13,
+      "gained": 15456,
+      "unit": "本周"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2240,
+    "codeBlocks": 2,
+    "minutes": 7.1,
+    "asOf": "2027-01-01"
+  }
+}
