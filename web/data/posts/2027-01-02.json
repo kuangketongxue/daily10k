@@ -1,0 +1,321 @@
+{
+  "date": "2027-01-02",
+  "title": "MinerU：把复杂文档变成 AI 可读的 Markdown",
+  "oneLiner": "MinerU 面向开发者与 Agent 工作流，将 PDF、Office、扫描件等复杂文档解析为 LLM 可用的 Markdown 与结构化 JSON。",
+  "category": "文档解析 · OCR · RAG 数据准备",
+  "sections": [
+    {
+      "heading": "1 它解决什么问题",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "做 RAG 或 Agent 的团队几乎都遇到过同一类问题：知识库里的 PDF 一旦包含多栏排版、跨页表格、公式和扫描页，抽取出的文本就会顺序错乱，表格被拆成碎片，公式变成乱码。上游解析质量差，下游检索和问答的准确率就无法保证。"
+        },
+        {
+          "type": "p",
+          "text": "常见的绕行方案是先用通用 OCR 或 PDF 文本层提取，再手工清洗。但这类方案通常只处理纯文本，对版面结构、表格和公式缺乏建模，遇到扫描件、超长文档或 Office 文件时，往往需要额外编写脚本，维护成本随文档类型增加而上升。"
+        },
+        {
+          "type": "p",
+          "text": "MinerU 的定位是把这一步做成可复用的解析层。README 的概述写明其目标：Turn complex PDF/OFD files, images, and office documents into AI-ready Markdown and structured data。它不要求先把 Office 文件转成 PDF，而是直接解析 Microsoft Office、WPS Office、OpenDocument、Apple iWork，并支持 RTF、CSV/TSV、LaTeX 源码、EPUB 与网页文档。"
+        },
+        {
+          "type": "quote",
+          "text": "Make complex documents AI-ready"
+        },
+        {
+          "type": "p",
+          "text": "对开发者而言，改变在于输入格式的收敛：无论原始文件是扫描 PDF、带公式的论文还是 WPS 表格，输出都统一为 Markdown 或结构化 JSON，后续的切分、向量化与引用可以共用一套流程。README 还说明，它可以提取文本、表格、公式与图片，并支持分段阅读长文档、引用原始页码或文本块。"
+        }
+      ]
+    },
+    {
+      "heading": "2 能用来干嘛",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "用途一：为 RAG 知识库准备高质量语料"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一批 PDF、扫描件或 Office 文档，以及需要保留的表格、公式和图片。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "按阅读顺序组织的 Markdown 与结构化 JSON，表格、公式和图片被单独提取，便于切分后写入向量库。"
+        },
+        {
+          "type": "p",
+          "text": "README 明确提到 pdf-extractor-rag 这一话题标签，说明该场景是项目的主要使用方向之一。对 RAG 系统来说，保留表格结构和公式语义，比单纯提高字符识别率更能减少检索阶段的语义漂移。"
+        },
+        {
+          "type": "sub",
+          "text": "用途二：让 Agent 读取长文档并定位出处"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "一份长报告或论文，以及需要回答的问题。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "分段可读的 Markdown/JSON，并附带原始页码或文本块引用，方便 Agent 在回答中标注来源。"
+        },
+        {
+          "type": "p",
+          "text": "README 描述中写明：read long documents in sections, and cite the original page or block。对于需要可追溯性的 Agent 工作流，这一能力比一次性输出全文更实用，因为上下文窗口有限，按段读取并保留引用可以降低幻觉风险。"
+        },
+        {
+          "type": "sub",
+          "text": "用途三：批量处理扫描件与多格式办公文档"
+        },
+        {
+          "type": "kv",
+          "k": "你给它：",
+          "v": "扫描图片、PDF、WPS（.wps/.et/.dps）、OpenDocument、Apple iWork、EPUB 或网页文档。"
+        },
+        {
+          "type": "kv",
+          "k": "它还你：",
+          "v": "统一的 Markdown 或结构化 JSON，无需为每种格式单独编写转换脚本。"
+        },
+        {
+          "type": "code",
+          "code": "mineru -p <input_path> -o <output_path>",
+          "caption": "来源：README Quick Start 章节的命令行示例"
+        },
+        {
+          "type": "p",
+          "text": "该命令来自 README 的 Quick Start 部分，参数含义为指定输入路径与输出目录。具体支持的格式与限制以官方文档 supported formats 页面为准。"
+        }
+      ]
+    },
+    {
+      "heading": "3 它是怎么做的",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "从 README 的模块描述看，MinerU 的处理链路可以理解为四段：格式识别与读取、版面分析、内容抽取、结果组装。它先判断输入属于 PDF/OFD、图片、Office、WPS、OpenDocument、iWork、LaTeX、EPUB 还是网页，再进入对应的解析路径。"
+        },
+        {
+          "type": "p",
+          "text": "版面分析负责识别页面中的文本块、表格、公式和图片区域，并恢复阅读顺序。README 的话题标签中包含 layout-analysis 与 ocr，说明版面分析与 OCR 是核心环节；对于扫描件和文档图片，OCR 承担文字识别，而版面分析决定这些文字在输出中的位置关系。"
+        },
+        {
+          "type": "p",
+          "text": "内容抽取阶段把识别结果转换为 Markdown 或结构化 JSON。README 描述中列出 text、tables、formulas、figures 四类对象，并强调可以引用原始页码或文本块。这意味着输出不仅是纯文本，还保留了对象类型与来源位置，便于下游做引用和校验。"
+        },
+        {
+          "type": "p",
+          "text": "MinerU 4.5 的更新说明提到更广的真实场景覆盖与稳定精度，包括超长、超宽和折页文档，并会自动重新处理。README 在此处被截断，具体机制细节官方未完整披露，因此这里只陈述已给出的范围，不推测内部实现。"
+        },
+        {
+          "type": "p",
+          "text": "从工程角度看，这种分层设计的好处是格式适配与版面理解解耦：新增一种输入格式时，主要改动集中在读取层，而版面分析、OCR 与输出组装可以复用。对技术决策者而言，评估重点应放在目标文档类型的版面复杂度与 OCR 需求上，而不是只看支持格式的数量。"
+        }
+      ]
+    },
+    {
+      "heading": "4 怎么上手",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "README 提供了本地运行与在线演示两条路径。在线演示入口包括 Web App、HuggingFace 与 ModelScope，适合先验证效果；本地运行则通过 Python 包安装，适合集成到自有流水线。"
+        },
+        {
+          "type": "code",
+          "code": "pip install mineru",
+          "caption": "来源：README Quick Start 章节的安装命令"
+        },
+        {
+          "type": "p",
+          "text": "安装完成后，使用命令行指定输入与输出目录即可完成一次解析。README 的 Quick Start 给出的最小示例如下："
+        },
+        {
+          "type": "code",
+          "code": "mineru -p <input_path> -o <output_path>",
+          "caption": "来源：README Quick Start 章节"
+        },
+        {
+          "type": "list",
+          "items": [
+            "许可证：仓库未声明许可证，商用前需与维护方确认授权范围。",
+            "格式支持：README 指向 supported formats and limitations 页面，部分格式存在限制，接入前应先核对目标文件类型。",
+            "版本与热度：最新 Release 为 mineru-4.5.8-released（2026-12-30），当前 GitHub Trending 周榜第 3 名，本周新增 4706 星；未关闭 Issue 与 PR 共 16 个，问题响应情况可参考 Issues 页面。"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "同类项目中，docling（★72699，MIT，Python）与 marker（★41388，Apache-2.0，Python）定位相近，均面向文档到 Markdown/JSON 的转换。选型时建议用同一批真实文档对比表格还原、公式识别与引用定位三项指标，再决定是否采用。"
+        }
+      ]
+    },
+    {
+      "heading": "5 局限与风险",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "MinerU 的社区活跃度很高，但工程落地前需要把以下事实纳入评估。"
+        },
+        {
+          "type": "list",
+          "items": [
+            "未关闭 Issue 与 PR 合计 16 条（截至 2027-01-02）。数量不高，但说明维护者仍在处理反馈；所以你要注意：接入前先浏览 [Issues 页面](https://github.com/opendatalab/MinerU/issues)，确认是否有与你的文档类型、部署环境相关的未解决问题，不要假设所有格式都已稳定。",
+            "最近推送时间为 2027-01-01，最新 Release 为 mineru-4.5.8-released（2026-12-30）。发布节奏密集；所以你要注意：锁定版本号并在 CI 中固定依赖，避免自动升级引入行为变化。",
+            "README 未声明许可证（许可证：未声明）。所以你要注意：在商业或对外分发场景中，先向项目方确认授权条款，不要默认可以自由使用。",
+            "README 明确提供了「See supported formats and limitations」入口，说明官方承认存在格式与能力限制；所以你要注意：在选型阶段逐项核对目标格式（PDF/OFD、Office、WPS、iWork、扫描件等）是否在支持范围内，并对扫描件 OCR 质量做抽样验证。",
+            "README 将 MinerU 定位为 Agent 工作流中的文档解析工具，并引导用户使用 mineru.net 的 Web App 与在线 Demo；所以你要注意：区分本地开源工具与在线服务的能力边界，涉及敏感文档时优先本地运行，不要默认在线服务与本地版本功能一致。",
+            "项目未标注「开发者预览」字样，但版本号处于 4.x 且更新频繁；所以你要注意：将 MinerU 视为快速演进的工具链，对输出 schema（Markdown/JSON 结构）做兼容层，避免下游 Agent 直接耦合其内部字段。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "6 替代方案",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "按 GitHub 同类搜索，真正解决「复杂文档转 LLM-ready Markdown/JSON」这一问题的候选有两个：datalab-to/marker 与 docling-project/docling。DocumindHQ/documind 最近推送为 2025-05-15，且定位偏「用 AI 从文档抽取结构化数据」，与 MinerU 的解析管线不完全同类，未列入。"
+        },
+        {
+          "type": "sub",
+          "text": "datalab-to/marker"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "[仓库首页](https://github.com/datalab-to/marker)"
+        },
+        {
+          "type": "kv",
+          "k": "星数：",
+          "v": "41388"
+        },
+        {
+          "type": "kv",
+          "k": "许可证：",
+          "v": "Apache-2.0"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新：",
+          "v": "2026-12-28"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "以 PDF 为主、需要快速得到 Markdown + JSON 且重视许可证明确性的团队；Python 技术栈。"
+        },
+        {
+          "type": "sub",
+          "text": "docling-project/docling"
+        },
+        {
+          "type": "kv",
+          "k": "仓库：",
+          "v": "[仓库首页](https://github.com/docling-project/docling)"
+        },
+        {
+          "type": "kv",
+          "k": "星数：",
+          "v": "72699"
+        },
+        {
+          "type": "kv",
+          "k": "许可证：",
+          "v": "MIT"
+        },
+        {
+          "type": "kv",
+          "k": "最近更新：",
+          "v": "2027-01-01"
+        },
+        {
+          "type": "kv",
+          "k": "适用场景：",
+          "v": "需要 MIT 许可、Python 生态集成，以及面向 gen AI 的文档预处理管线；星数与 MinerU 同量级。"
+        },
+        {
+          "type": "p",
+          "text": "选择判据：项目以 PDF 为主、要求许可证明确（Apache-2.0）就选 marker；需要 MIT 许可且看重社区规模就选 docling；需要覆盖 OFD、WPS Office、Apple iWork 等非 PDF 格式，并希望直接产出面向 Agent 的 Markdown/JSON，就选本项目 MinerU。"
+        }
+      ]
+    },
+    {
+      "heading": "7 谁该用，谁别用",
+      "blocks": [
+        {
+          "type": "sub",
+          "text": "适合"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要把 PDF/OFD、Office、WPS、iWork、扫描件统一转成 Markdown/JSON 供 RAG 或 Agent 使用的团队——README 明确列出这些格式，且项目处于 4.5.x 的活跃迭代期。",
+            "能接受高频发布、愿意锁定版本并做回归测试的工程团队——最近推送 2027-01-01、Release 2026-12-30，更新节奏要求团队有版本管理能力。",
+            "以 Python 为主栈、希望本地运行而非依赖在线服务的开发者——仓库语言为 Python，README 提供本地运行入口。"
+          ]
+        },
+        {
+          "type": "sub",
+          "text": "不适合"
+        },
+        {
+          "type": "list",
+          "items": [
+            "需要明确开源许可证才能合规分发的商业项目——仓库许可证未声明，合规风险无法在选型阶段排除。",
+            "要求长期稳定 API 与输出 schema、不能频繁适配变更的系统——版本迭代密集，输出结构可能随版本调整。",
+            "只处理单一简单 PDF、且对 OCR 与版式还原无要求的轻量场景——引入完整解析管线会增加部署与维护成本，直接用更轻量的转换工具更合适。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "8 出处与日期",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[仓库首页](https://github.com/opendatalab/MinerU)",
+            "[README](https://github.com/opendatalab/MinerU/blob/master/README_zh-CN.md)",
+            "[Releases 页面](https://github.com/opendatalab/MinerU/releases)",
+            "[Issues 页面](https://github.com/opendatalab/MinerU/issues)",
+            "[项目主页](https://opendatalab.github.io/MinerU/)",
+            "[datalab-to/marker 仓库首页](https://github.com/datalab-to/marker)",
+            "[docling-project/docling 仓库首页](https://github.com/docling-project/docling)"
+          ]
+        },
+        {
+          "type": "p",
+          "text": "材料截至 2027-01-02。文中命令与输出均取自官方文档和样例，未在本机运行。"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "repo": "opendatalab/MinerU",
+    "stars": 90961,
+    "language": "Python",
+    "lastCommit": "2027-01-01",
+    "openIssues": 16,
+    "version": "mineru-4.5.8-released",
+    "trending": {
+      "window": "周榜",
+      "rank": 3,
+      "gained": 4706,
+      "unit": "本周"
+    },
+    "lenses": [
+      "AI"
+    ]
+  },
+  "stats": {
+    "chars": 2213,
+    "codeBlocks": 3,
+    "minutes": 7.8,
+    "asOf": "2027-01-02"
+  }
+}

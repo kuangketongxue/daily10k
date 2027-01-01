@@ -1,6 +1,17 @@
 {
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "issues": [
+    {
+      "date": "2027-01-02",
+      "title": "MinerU：把复杂文档变成 AI 可读的 Markdown",
+      "oneLiner": "MinerU 面向开发者与 Agent 工作流，将 PDF、Office、扫描件等复杂文档解析为 LLM 可用的 Markdown 与结构化 JSON。",
+      "category": "文档解析 · OCR · RAG 数据准备",
+      "stars": 90961,
+      "repo": "opendatalab/MinerU",
+      "lenses": [
+        "AI"
+      ]
+    },
     {
       "date": "2027-01-01",
       "title": "dsh-Go：把编码 Agent 装进口袋，手机也能遥控电脑",
